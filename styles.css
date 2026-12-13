@@ -685,3 +685,30 @@ body{position:relative;background:#756b58}
  .daily-photo-figure img{height:120px}
 }
 @media(max-width:350px){.daily-culture-more{grid-template-columns:1fr!important}}
+
+/* Reference-inspired mobile edition */
+@media(max-width:760px){
+.paper{background:radial-gradient(ellipse at 50% 0,#fff5e2,#f3e4c9)!important;padding:14px 12px 0!important}
+.topline{font-size:10px!important;color:#263449}
+.topline span:nth-child(2){display:none}
+.topline span:last-child{display:inline!important}
+.masthead{padding:8px 0 12px!important;border-bottom:1px solid #b79a73!important}
+.masthead h1{font-size:clamp(32px,10.2vw,62px)!important;letter-spacing:-1.8px!important}
+.masthead .slogan{font:italic 15px Georgia,serif!important;color:#263449!important}
+.masthead .eyebrow,.masthead-bottom{display:none!important}
+.masthead-ornament{color:#873136!important;font-size:23px!important}
+.edition-line{background:#812c32;color:#fff2d8!important;border-radius:5px;padding:9px 5px!important;justify-content:center;font-size:11px!important}
+.daily-culture,.daily-culture-more{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.word-card,.quote-card{grid-column:auto!important}
+.names-card{grid-column:1/-1!important;grid-row:2}
+.culture-card{min-width:0;background:#fbefd9!important;border:1px solid #c9ad83!important;border-radius:8px!important;box-shadow:none!important;padding:5px!important}
+.culture-card-inner{outline:none!important;min-height:0!important;padding:8px!important;text-align:left!important}
+.culture-card h2{color:#24364b!important;font-size:16px!important;line-height:1.15!important}
+.culture-card .culture-kicker{display:none}
+.daily-copy,.culture-meaning{font-size:13px!important;line-height:1.45!important}
+.quote-card blockquote{font-size:14px!important}
+.daily-photo-figure img{border:0!important;border-radius:4px}
+.mobile-bottom-nav a:first-child{color:#812c32}
+.column-section{background:#fbefd9!important}
+}
+@media(max-width:350px){.daily-culture,.daily-culture-more{grid-template-columns:1fr!important}.names-card{grid-row:auto}}
