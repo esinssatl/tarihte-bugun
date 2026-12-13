@@ -16,9 +16,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=40-mobile">
+  <link rel="stylesheet" href="styles.css?v=41-mobile">
 <style>.mobile-bottom-nav{display:none}@media(max-width:760px){.mobile-bottom-nav{position:fixed;z-index:900;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#f8efdd;border-top:1px solid #bba27b;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -3px 12px #24364b18}.mobile-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#24364b;text-decoration:none;font:600 11px system-ui,sans-serif;min-height:44px}.mobile-bottom-nav a:focus-visible{outline:2px solid #793b3d}.mobile-bottom-nav a:active{color:#793b3d}body{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}.tb-install-banner{bottom:calc(76px + env(safe-area-inset-bottom))!important}#ana-manset,#turkiye,#dunya,#kultur{scroll-margin-top:12px;scroll-margin-bottom:80px}}</style>
-</head>
+<style>
+.mobile-edition-cover{display:none}
+@media(max-width:760px){
+.mobile-edition-cover{display:block;margin:10px 0 16px}
+.mobile-edition-cover figure{margin:0 0 10px;border:1px solid #b79a73;border-radius:6px;overflow:hidden;background:#e8d6b6}
+.mobile-edition-cover img{display:block;width:100%;height:clamp(130px,45vw,250px);object-fit:cover;filter:sepia(.65)}
+.mobile-edition-cover figcaption{font:11px Georgia,serif;padding:4px 8px;color:#59452e}
+.mobile-category-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mobile-category-links a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:105px;background:#17364a;color:#fff1d7;border-radius:8px;text-decoration:none;text-align:center;font:700 20px Georgia,serif;padding:10px}
+.mobile-category-links a:first-child{background:#812c32}
+.mobile-category-links span{font-size:32px}
+.mobile-category-links a:focus-visible{outline:3px solid #a87839}
+}
+</style></head>
 <body>
   <div class="archive-wall" aria-hidden="true">
     <img class="clip clip-a" src="https://s3.cloud.ngn.com.tr/kitantik/images/2025-01-06/1br9qfwm5j9xual1rbh.jpg" alt="" loading="eager">
@@ -71,6 +84,7 @@
       </div>
       <p class="data-status" id="data-status" role="status">Tarihî kayıtlar yükleniyor…</p>
 
+<section class="mobile-edition-cover" aria-label="Tarih sayfası"><figure><img src="https://istanbulansiklopedisi.org/bitstream/rek/4374/3/IAM0206280926.jpg" alt="İstanbul arşivinden bir görüntü" loading="lazy"><figcaption>İstanbul arşivinden • Temsili görsel</figcaption></figure><div class="mobile-category-links"><a href="#turkiye"><span aria-hidden="true">☾★</span>Türkiye’de Bugün</a><a href="#dunya"><span aria-hidden="true">◎</span>Dünyada Bugün</a></div></section>
 <section class="columns">
         <article class="column-section" id="turkiye">
           <div class="section-head"><span>01</span><h2>Türkiye’de Bugün</h2></div>
