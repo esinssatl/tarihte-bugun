@@ -1,6 +1,11 @@
 name: Mobile build checks
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'mobile-app/www/**'
+      - 'mobile-app/capacitor.config.json'
+      - '.github/workflows/mobile-build.yml'
 jobs:
   android:
     runs-on: ubuntu-latest
