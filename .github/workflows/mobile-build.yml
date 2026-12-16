@@ -22,7 +22,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install
+      - run: npm install --no-save @capacitor/assets
+      - run: mkdir -p assets && curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
       - run: npx cap add android
+      - run: npx capacitor-assets generate --android
       - run: npx cap sync android
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
@@ -40,7 +43,10 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
+      - run: npm install --no-save @capacitor/assets
+      - run: mkdir -p assets && curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
       - run: npx cap add ios
+      - run: npx capacitor-assets generate --ios
       - run: npx cap sync ios
       - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@v4
