@@ -33,7 +33,7 @@ jobs:
           name: android-debug
           path: mobile-app/android/app/build/outputs/apk/debug/*.apk
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: mobile-app
