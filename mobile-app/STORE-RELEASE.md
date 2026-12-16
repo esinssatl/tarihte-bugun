@@ -18,3 +18,10 @@ Explore the past with Today in History. Read historical events from Türkiye and
 - Verify external member links, account deletion, user-generated content reporting, blocking and moderation requirements for both stores; do not assume external account management exempts the app.
 - Confirm the publisher's support contact and authorization to distribute reader contributions.
 - No store submission until these checks pass.
+
+## Reader safety / Okur güvenliği
+- Implemented local, reversible member hiding by member ID in both stories and gallery; the setting applies to reader detail and preview as well. No server-side moderation or account deletion was implemented. Local filtering does not remove the original contribution.
+- Verified JavaScript parsing and simulated hide/unhide, persistence, same-display-name isolation and filtering across stories and photos; native UI testing remains pending.
+- Verified source membership and submission pages have no discoverable contact or deletion route in their current HTML. Obtain publisher-approved public support address and actual deletion workflow before creating a live reporting/deletion path.
+- Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/ (sections 1.2 and 5.1.1); Google Play account deletion: https://support.google.com/googleplay/android-developer/answer/13327111; Google Play user-generated content: https://support.google.com/googleplay/android-developer/answer/9876937.
+- Confirm reporting intake, review ownership, response process and deletion of associated data. Do not publish placeholder links or claim report delivery without a verified receiver.
