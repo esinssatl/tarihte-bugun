@@ -98,7 +98,22 @@ const dailyGirls=[
 const dailyBoys=[
  ["Alp","Yiğit, kahraman"],["Aras","Doğu Anadolu'da doğup Hazar Denizi'ne dökülen akarsu"],["Doruk","Dağ, tepe gibi yüksek yerlerin en üst noktası"],["Eren","Ermiş, iyi yetişmiş kimse"],["Barış","Savaşın sona ermesi, uzlaşma"],["Umut","Olması beklenilen veya olacağı düşünülen şey"],["Deniz","Yeryüzünün büyük bölümünü kaplayan tuzlu su kütlesi"],["Toprak","Yerkabuğunun yüzeyini kaplayan, bitkilerin yetiştiği madde"]
 ];
-async function loadPhoto(day){const a=dailyExtras.photo;const item=a[((Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%a.length)+a.length)%a.length];for(const term of item.slice(1)){try{const u='https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrnamespace:'6',gsrsearch:term,gsrlimit:'8',prop:'imageinfo',iiprop:'url|extmetadata|mime',iiurlwidth:'1000',format:'json',origin:'*'});const r=await fetch(u,{signal:AbortSignal.timeout(6000)});if(!r.ok)continue;const j=await r.json();for(const p of Object.values(j.query?.pages||{})){const x=p.imageinfo?.[0],m=x?.extmetadata||{};if(!x?.mime?.startsWith('image/')||!x.thumburl||!m.LicenseShortName?.value)continue;const clean=v=>String(v||'').replace(/<[^>]*>/g,' ').trim();return [{title:item[0],media_url:x.thumburl,source_url:x.descriptionurl,extra_text:clean(m.Artist?.value)+' · '+clean(m.LicenseShortName.value)}]}}catch{}}return [{title:item[0],body:'Fotoğraf şu anda yüklenemedi.'}]}
+async function loadPhoto(day){const a=dailyExtras.photo;const item=a[((Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%a.length)+a.length)%a.length];const terms=item.slice(1).filter(Boolean);
+try{
+let selected=null;
+for(const term of terms){
+ const u="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
+ const r=await fetch(u,{signal:AbortSignal.timeout(6000)});if(!r.ok)continue;const d=await r.json(),hits=d.query?.search||[];
+ if(!hits.length)continue;
+ const titles=hits.map(v=>v.title).filter(Boolean).slice(0,8);
+ const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
+ const ir=await fetch(infoUrl,{signal:AbortSignal.timeout(6000)});if(!ir.ok)continue;const id=await ir.json();
+ const pages=Object.values(id.query?.pages||{}),candidate=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
+ if(candidate){selected=candidate;break;}
+}
+if(!selected)throw new Error("Uygun fotoğraf bulunamadı");
+const info=selected.imageinfo[0],meta=info.extmetadata||{};
+return [{title:item[0],media_url:info.thumburl||info.url,source_url:"https://commons.wikimedia.org/wiki/"+encodeURIComponent(selected.title.replace(/^File:/,"").replace(/ /g,"_")),extra_text:String(meta.Artist?.value||"").replace(/<[^>]*>/g," ")+" · "+String(meta.LicenseShortName?.value||"")}]}catch{return [{title:item[0],body:"Fotoğraf şu anda yüklenemedi."}]}}
 function sourceFallback(i,day){const pick=a=>a[((Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%a.length)+a.length)%a.length];const k=keys[i],note='Tarihte Bugün · kültür arşivi';if(k==='daily_word'){let x=pick(dailyWordEntries);return [{title:x[0],body:x[1],source_url:'https://sozluk.gov.tr/?ara='+encodeURIComponent(x[0]),extra_text:note}]}if(k==='quote')return [{title:'',body:pick(dailyQuotes),extra_text:note}];if(k==='girl_names')return [dailyGirls,dailyBoys].map(a=>{let x=pick(a);return {title:x[0],body:x[1],extra_text:note}});if(!dailyExtras[k]||k==='photo')return [];let x=pick(dailyExtras[k]);if(k==='joke')return [{title:'',body:x,extra_text:note}];return [{title:x[0],body:x[1],extra_text:[x[2],note].filter(Boolean).join(' · ')}]}
 const isTurkishEvent=text=>{
       const normalized=text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").toLocaleLowerCase("en-US");
