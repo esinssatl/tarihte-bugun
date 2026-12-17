@@ -5,9 +5,13 @@ on:
     paths:
       - 'mobile-app/www/**'
       - 'mobile-app/api/**'
-      - 'mobile-app/scripts/test-mobile-translation.cjs'
+      - 'mobile-app/scripts/**'
+      - 'mobile-app/package.json'
+      - 'mobile-app/package-lock.json'
       - 'mobile-app/capacitor.config.json'
       - '.github/workflows/mobile-build.yml'
+env:
+  RELEASE_BUILD_NUMBER: ${{ github.run_number }}
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -27,17 +31,43 @@ jobs:
         run: node -e "const fs=require('fs'); const vm=require('vm'); const html=fs.readFileSync('www/index.html','utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)){if(m[1].trim())new vm.Script(m[1]);}"
       - name: Test mobile translation endpoint
         run: node --test scripts/test-mobile-translation.cjs
-      - run: npm install
-      - run: npm install --no-save @capacitor/assets
+      - run: npm ci --no-audit --no-fund
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: mkdir -p assets && curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
       - run: npx cap add android
       - run: npx capacitor-assets generate --android
       - run: npx cap sync android
-      - run: cd android && ./gradlew assembleDebug
+      - run: node scripts/configure-native-release.cjs android
+      - name: Build debug APK and unsigned release bundle
+        run: cd android && ./gradlew assembleDebug bundleRelease
+      - name: Verify Android package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          bundle="android/app/build/outputs/bundle/release/app-release.aab"
+          id=$(node -p "require('./capacitor.config.json').appId")
+          version=$(node -p "require('./package.json').version")
+          badging=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk")
+          grep -F "package: name='$id' versionCode='$RELEASE_BUILD_NUMBER' versionName='$version'" <<< "$badging"
+          grep -F "targetSdkVersion:'36'" <<< "$badging"
+          unzip -tq "$bundle"
+          if unzip -l "$bundle" | grep -E 'base/lib/.*\.so$'; then
+            echo "::warning::Native libraries found; verify 16 KB device compatibility before release."
+          else
+            echo "No packaged native shared libraries found."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: android-debug
           path: mobile-app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned-release
+          path: mobile-app/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
   ios:
     runs-on: macos-15-intel
     defaults:
@@ -48,18 +78,58 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select and verify Xcode 26
+        shell: bash
+        run: |
+          XCODE_DIR=$(python3 -c 'import glob,re; paths=[p for p in glob.glob("/Applications/Xcode_26*.app") if re.fullmatch(r"/Applications/Xcode_26(?:\.\d+)*\.app",p)]; print(max(paths,key=lambda p: tuple(map(int,re.findall(r"\d+",p)))))')
+          sudo xcode-select -s "$XCODE_DIR/Contents/Developer"
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${SDK%%.*}" -ge 26
       - name: Validate inline JavaScript
         run: node -e "const fs=require('fs'); const vm=require('vm'); const html=fs.readFileSync('www/index.html','utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)){if(m[1].trim())new vm.Script(m[1]);}"
       - name: Test mobile translation endpoint
         run: node --test scripts/test-mobile-translation.cjs
-      - run: npm install
-      - run: npm install --no-save @capacitor/assets
+      - run: npm ci --no-audit --no-fund
       - run: mkdir -p assets && curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
-      - run: npx cap add ios
+      - run: npx cap add ios --packagemanager CocoaPods
       - run: npx capacitor-assets generate --ios
       - run: npx cap sync ios
-      - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - run: node scripts/configure-native-release.cjs ios
+      - name: Build unsigned iOS simulator app
+        run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Build unsigned device archive
+        run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/TarihteBugun.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+      - name: Verify archive metadata and inspect privacy manifests
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, plistlib
+          from pathlib import Path
+          config=json.loads(Path('capacitor.config.json').read_text())
+          pkg=json.loads(Path('package.json').read_text())
+          app=next(Path('build/TarihteBugun.xcarchive/Products/Applications').glob('*.app'))
+          with (app/'Info.plist').open('rb') as f:
+              info=plistlib.load(f)
+          assert info['CFBundleIdentifier']==config['appId'], info['CFBundleIdentifier']
+          assert info['CFBundleShortVersionString']==pkg['version'], info['CFBundleShortVersionString']
+          assert info['CFBundleVersion']==os.environ['RELEASE_BUILD_NUMBER'], info['CFBundleVersion']
+          assert int(info['DTSDKName'].removeprefix('iphoneos').split('.')[0])>=26, info['DTSDKName']
+          print({k:info[k] for k in ['CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','DTSDKName']})
+          for item in app.rglob('PrivacyInfo.xcprivacy'):
+              with item.open('rb') as f:
+                  plistlib.load(f)
+              print('Parseable privacy manifest:', item.relative_to(app))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: ios-simulator
           path: mobile-app/build/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: error
+      - name: Package unsigned archive for review
+        run: ditto -c -k --sequesterRsrc --keepParent build/TarihteBugun.xcarchive build/ios-unsigned-release.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-release
+          path: mobile-app/build/ios-unsigned-release.zip
+          if-no-files-found: error

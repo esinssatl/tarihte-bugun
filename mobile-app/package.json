@@ -1,6 +1,6 @@
 {
   "name": "tarihte-bugun-mobile",
-  "version": "0.14.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "sync": "cap sync",
@@ -8,11 +8,15 @@
     "android": "cap open android"
   },
   "dependencies": {
-    "@capacitor/core": "^7.0.0",
-    "@capacitor/ios": "^7.0.0",
-    "@capacitor/android": "^7.0.0"
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/android": "8.7.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.0.0"
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/assets": "4.0.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

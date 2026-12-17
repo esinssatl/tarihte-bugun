@@ -56,4 +56,16 @@ Explore the past with Today in History. Read historical events from Türkiye and
 ## Mobile translation release checks
 - The dedicated public native endpoint is https://tarihte-bugun-mobile-test.vercel.app/api/mobile-translate. Public root and its legacy API are unchanged. Verified native-origin preflight and live Turkish-to-English sample responses after restoring Redis variables to the production environment. A poor provider sample exposed a severe truncation case, now guarded; machine translation accuracy cannot be guaranteed.
 - Redis-backed request and daily character limits, 30-day translation cache, and Turkish fallback are implemented. The anonymous MyMemory test budget is 4,500 characters shared per day; cached articles need no provider call. Confirm an adequate provider quota, translation quality, and terms before broad public release.
-- Android debug and iOS unsigned simulator run 49956488279 passed on the previous frontend; rerun for the endpoint update and test the signed builds on real devices. No store upload has been made.
+- Android debug and iOS unsigned simulator run 49958902658 passed on the endpoint-updated frontend; test new SDK migration builds and signed builds on real devices. No store upload has been made.
+
+## 1.0.0 release candidate — December 16, 2026
+- Publisher preference confirmed by Esin: Tarihte Bugün organization account; the legal entity name, registration, domain and D-U-N-S status are not yet verified. Do not treat the brand as a registered company. The source owner authorized mobile distribution and sending text for translation, as reported by Esin. Esin will monitor editor.todayinhistory@gmail.com; confirm the moderation process and support retention prior to submission.
+- Preserve app ID `com.esinssatl.tarihtebugun` on both stores. Proposed first public version 1.0.0 with build number from the CI run number (future uploads must have a unique increasing number). The version does not indicate the app has been publicly released.
+- Apple requires Xcode 26+ and the iOS 26+ SDK for uploads. Google Play requires target API 36 for new apps as of this release preparation. Updated Capacitor to 8.7.1, which targets Android 36 and supports iOS 15+ and Android 7+. The CI checks the target/API, package IDs, version and archive metadata, and produces *unsigned* release artifacts. Pin package dependencies and lockfile for repeatable installation.
+- Verify any packaged native libraries and run a 16 KB Android emulator/device compatibility test before Play upload. Review the iOS archive privacy manifests and API-reason disclosures; passing plist parse is not a privacy certification.
+- No purchase, developer enrollment, upload, signing credential creation or production deployment was performed for this SDK update.
+- Apple requirements: https://developer.apple.com/support/upcoming-requirements/
+- Play target SDK: https://developer.android.com/google/play/requirements/target-sdk
+- Android 16 KB compatibility: https://developer.android.com/guide/practices/page-sizes
+- Capacitor upgrade: https://capacitorjs.com/docs/updating/8-0
+- News & Magazine policy if applicable to final category/description: https://support.google.com/googleplay/android-developer/answer/9935326/news . History/reference positioning must be accurate, not chosen to circumvent policies. Confirm original publisher/author and source attribution for each article and image, plus a public in-app contact URL.
