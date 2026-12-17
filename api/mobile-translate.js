@@ -48,6 +48,13 @@ async function redis(command) {
   if (!Array.isArray(data) || !data[0] || data[0].error || !("result" in data[0])) throw Error("Cache unavailable");
   return data[0].result;
 }
+function plausibleTranslation(source, translated) {
+  if (typeof translated !== "string" || !translated.trim() || /MYMEMORY WARNING/i.test(translated)) return false;
+  const inputLength = Array.from(source.trim()).length;
+  const outputLength = Array.from(translated.trim()).length;
+  // Reject grossly incomplete output; proper names and genuinely short titles may remain unchanged.
+  return inputLength < 18 || outputLength >= inputLength * 0.32;
+}
 async function translatePart(part) {
   const url = new URL("https://api.mymemory.translated.net/get");
   url.searchParams.set("q", part);
@@ -56,7 +63,7 @@ async function translatePart(part) {
   if (!r.ok) throw Error("Provider unavailable");
   const d = await r.json();
   const translated = d.responseData?.translatedText;
-  if (Number(d.responseStatus) !== 200 || typeof translated !== "string" || !translated.trim() || /MYMEMORY WARNING/i.test(translated)) throw Error("Provider unavailable");
+  if (Number(d.responseStatus) !== 200 || !plausibleTranslation(part, translated)) throw Error("Provider unavailable");
   return translated;
 }
 module.exports = async function handler(req, res) {
@@ -87,7 +94,7 @@ module.exports = async function handler(req, res) {
     }
     stage = "cache-read";
     const cached = await redis(["GET",cacheKey]);
-    if (typeof cached === "string" && cached.trim()) return res.status(200).json({text:cached});
+    if (plausibleTranslation(input, cached)) return res.status(200).json({text:cached});
     stage = "budget";
     const parts = chunks(input);
     const chars = parts.reduce((n,part)=>n+Array.from(part).length,0);
@@ -105,4 +112,5 @@ module.exports = async function handler(req, res) {
   }
 };
 module.exports.chunks = chunks;
+module.exports.plausibleTranslation = plausibleTranslation;
 module.exports.allowedOrigin = allowedOrigin;
