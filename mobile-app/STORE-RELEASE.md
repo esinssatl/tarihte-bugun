@@ -35,8 +35,8 @@ Explore the past with Today in History. Read historical events from Türkiye and
 - The Android debug build and iOS unsigned simulator build both succeeded after retry on run 49864038020; neither is a signed release artifact. Build the latest code and test on actual devices.
 - See SUPPORT-DRAFT.md for the bilingual support copy. No live support or deletion functionality is claimed before publisher confirmation.
 
-## Temporary support contact and reporting
-- Esin approved esin.sagl@gmail.com as the temporary public support and content-reporting email address.
+## Dedicated support contact and reporting
+- Esin approved editor.todayinhistory@gmail.com as the dedicated public support and content-reporting email address.
 - Bilingual support.html and in-app Settings link implemented. Reader stories and each gallery image have a Report link that opens a local email draft containing a contribution identifier and a prompt for the reason. The user must send the message manually; there is no automated report delivery or moderation queue.
 - Email link structure and encoding were checked without sending any email. Validate external email handling in the signed Android/iOS builds and confirm who monitors and resolves these messages.
 - The support page may receive inquiries about account deletion but no actual account deletion endpoint or verified operational process exists yet. Keep this as a release blocker; do not designate the support page as a completed deletion mechanism.
