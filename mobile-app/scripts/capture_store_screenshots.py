@@ -107,6 +107,18 @@ try:
             expect(page.locator("#view h1")).to_have_text("Settings")
             expect(page.locator("#view h2").first).to_have_text("Hidden members")
             capture(page, device, "en", "03-settings", dims)
+            # Verify the direct source link without visiting it or deleting any account.
+            delete_url = "https://4mevsimsarkilar-star.github.io/tarihte-bugun/uye-paneli.html#close-member-account"
+            expect(page.locator("#account-deletion-link")).to_have_attribute("href", delete_url)
+            # Exercise device-only clearing with this isolated browser context's test records.
+            page.evaluate("hiddenReaders.set('fixture-test-reader','Test fixture'); persistHiddenReaders()")
+            page.once("dialog", lambda d: d.dismiss())
+            page.locator("#clear-device-data").click()
+            assert page.evaluate("saved.length === 1 && hiddenReaders.has('fixture-test-reader')")
+            page.once("dialog", lambda d: d.accept())
+            page.locator("#clear-device-data").click()
+            expect(page.locator("#device-data-status")).to_contain_text("cleared from this device")
+            assert page.evaluate("saved.length === 0 && hiddenReaders.size === 0 && localStorage.getItem('saved') === null && localStorage.getItem(hiddenReadersKey) === null && localStorage.lang === 'en'")
             # Verify the report link opens a correctly escaped email draft, without sending.
             report = page.evaluate("""() => {
                 const div = document.createElement('div');
@@ -120,8 +132,10 @@ try:
             expect(page.locator("#en .contact p a")).to_have_text("editor.todayinhistory@gmail.com")
             expect(page.locator("#en .contact .action")).to_have_attribute("href",
                 "mailto:editor.todayinhistory@gmail.com?subject=Today%20in%20History%20-%20Support")
+            expect(page.locator("#en [data-account-deletion]")).to_have_attribute("href", delete_url)
             page.locator("#tr-link").click()
             expect(page.locator("#title")).to_have_text("Destek ve iletişim")
+            expect(page.locator("#tr [data-account-deletion]")).to_have_attribute("href", delete_url)
             expect(page.locator("#tr .contact p a")).to_have_text("editor.todayinhistory@gmail.com")
             capture(page, device, "tr", "05-destek", dims)
             page.locator("#en-link").click()
