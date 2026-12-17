@@ -1,5 +1,5 @@
 # App Store privacy / Google Play Data safety — review worksheet
-**Do not submit these answers yet.** Based on source review, not completed native traffic inspection or legal review. Verify the final signed build and all third-party processing before answering the actual forms. The brand is Tarihte Bugün; legal publisher status is pending.
+**Do not submit these answers yet.** Based on source review, not completed native traffic inspection or legal review. Verify the final signed build and all third-party processing before answering the actual forms. The brand is Tarihte Bugün; individual publisher selected on December 17, 2026, with legal identity pending verification.
 
 | Data or activity | Current handling | Store disclosure review |
 |---|---|---|

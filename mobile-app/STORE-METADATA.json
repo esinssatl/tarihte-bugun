@@ -2,7 +2,7 @@
   "status": "review draft; do not submit",
   "appId": "com.esinssatl.tarihtebugun",
   "version": "1.0.0",
-  "publisherDisplayName": "Tarihte Bugün (desired; legal entity unverified)",
+  "publisherDisplayName": "Tarihte Bugün (app brand; not a registered company)",
   "primaryLanguage": "tr-TR (proposed)",
   "sku": "TARIHTE-BUGUN-001 (proposed)",
   "supportUrl": "https://tarihte-bugun-mobile-test.vercel.app/support.html",
@@ -24,5 +24,8 @@
       "appleKeywords": "history,calendar,events,culture,turkey,world,archive,newspaper,reference",
       "description": "Discover a new page of the past every day.\n\nToday in History brings together published historical events from Türkiye and around the world in the warm, familiar style of a vintage newspaper.\n\n• Choose a date using the calendar.\n• Read published events from Turkish and world history.\n• Explore poetry, humor, vocabulary and other cultural features.\n• Save sections to revisit later.\n• Browse approved reader stories and photographs in the newspaper's reader sections.\n• Switch between Turkish and English interfaces. Machine translation is shown when available; original Turkish content is retained.\n\nMembership and contributions are managed on the original newspaper website. For help or content reports: editor.todayinhistory@gmail.com."
     }
-  }
+  },
+  "developerAccountType": "individual",
+  "appleSellerName": "Verified individual legal name (pending enrollment)",
+  "googleDeveloperDisplayName": "Tarihte Bugün (proposed; verified personal legal name also disclosed)"
 }
