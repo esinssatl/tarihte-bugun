@@ -22,7 +22,7 @@ Explore the past with Today in History. Read historical events from Türkiye and
 ## Reader safety / Okur güvenliği
 - Implemented local, reversible member hiding by member ID in both stories and gallery; the setting applies to reader detail and preview as well. No server-side moderation or account deletion was implemented. Local filtering does not remove the original contribution.
 - Verified JavaScript parsing and simulated hide/unhide, persistence, same-display-name isolation and filtering across stories and photos; native UI testing remains pending.
-- Verified source membership and submission pages have no discoverable contact or deletion route in their current HTML. Obtain publisher-approved public support address and actual deletion workflow before creating a live reporting/deletion path.
+- Historical finding: the previous source membership page did not have a deletion control. The updated source website now implements an authenticated account-deletion path (see below).
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/ (sections 1.2 and 5.1.1); Google Play account deletion: https://support.google.com/googleplay/android-developer/answer/13327111; Google Play user-generated content: https://support.google.com/googleplay/android-developer/answer/9876937.
 - Confirm reporting intake, review ownership, response process and deletion of associated data. Do not publish placeholder links or claim report delivery without a verified receiver.
 
@@ -39,5 +39,14 @@ Explore the past with Today in History. Read historical events from Türkiye and
 - Esin approved editor.todayinhistory@gmail.com as the dedicated public support and content-reporting email address.
 - Bilingual support.html and in-app Settings link implemented. Reader stories and each gallery image have a Report link that opens a local email draft containing a contribution identifier and a prompt for the reason. The user must send the message manually; there is no automated report delivery or moderation queue.
 - Email link structure and encoding were checked without sending any email. Validate external email handling in the signed Android/iOS builds and confirm who monitors and resolves these messages.
-- The support page may receive inquiries about account deletion but no actual account deletion endpoint or verified operational process exists yet. Keep this as a release blocker; do not designate the support page as a completed deletion mechanism.
+- The latest source website implements authenticated account deletion. The mobile app routes directly to that existing page; actual end-to-end deletion and associated data/file cleanup must still be verified before submission.
 - Confirm privacy policy and publish a publicly accessible, stable support URL before store submission; the Vercel preview is not a final store support URL.
+
+## Shared account deletion — latest source integration
+- Public source member panel and JavaScript both returned HTTP 200 and contained the deletion control and authenticated edge function call. The edge function's CORS preflight returned HTTP 200 for the original website origin. No destructive request was made.
+- Mobile Settings and both support-page languages link directly to https://4mevsimsarkilar-star.github.io/tarihte-bugun/uye-paneli.html#close-member-account. The source site handles sign-in, user confirmation, permanent deletion, and error reporting. The app does not carry the service role key and does not call the destructive endpoint itself.
+- Source function checks the caller identity and authorization, prevents ordinary members from deleting other accounts and protects admin accounts. It attempts to remove associated visual files and can return a storage-cleanup warning. Verify database cascading relationships, file cleanup and retention behavior using an authorized disposable account before claiming complete deletion.
+- Device-only preferences can be cleared separately from Settings (saved items and hidden-member list; language retained). This never deletes the source member account.
+- Google Play external deletion link candidate: https://4mevsimsarkilar-star.github.io/tarihte-bugun/uye-paneli.html#close-member-account. Confirm the link can be reached from native builds and from the public store listing, including when signed out; source requires sign-in.
+- Apple guidance: https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/ ; Google Play guidance: https://support.google.com/googleplay/android-developer/answer/13327111.
+- Remaining release gate: verify actual deletion for an explicitly authorized disposable member with representative test contributions, check database and storage cleanup, confirm store metadata URLs and final privacy disclosures. No existing user's account was deleted.
