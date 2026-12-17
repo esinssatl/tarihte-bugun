@@ -14,7 +14,7 @@ env:
   RELEASE_BUILD_NUMBER: ${{ github.run_number }}
 jobs:
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: mobile-app
@@ -32,8 +32,19 @@ jobs:
       - name: Test mobile translation endpoint
         run: node --test scripts/test-mobile-translation.cjs
       - run: npm ci --no-audit --no-fund
-      - name: Install Android API 36
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Verify or install Android API 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt" ]]; then
+            sdkmanager_path="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            test -x "$sdkmanager_path"
+            "$sdkmanager_path" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0"
+          fi
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
       - run: mkdir -p assets && curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
       - run: npx cap add android
       - run: npx capacitor-assets generate --android
