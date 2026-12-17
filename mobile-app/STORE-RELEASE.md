@@ -25,3 +25,12 @@ Explore the past with Today in History. Read historical events from Türkiye and
 - Verified source membership and submission pages have no discoverable contact or deletion route in their current HTML. Obtain publisher-approved public support address and actual deletion workflow before creating a live reporting/deletion path.
 - Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/ (sections 1.2 and 5.1.1); Google Play account deletion: https://support.google.com/googleplay/android-developer/answer/13327111; Google Play user-generated content: https://support.google.com/googleplay/android-developer/answer/9876937.
 - Confirm reporting intake, review ownership, response process and deletion of associated data. Do not publish placeholder links or claim report delivery without a verified receiver.
+
+## Browser screenshot draft automation
+- GitHub Actions **Store screenshot drafts** uses the actual current mobile HTML and Chromium; it verifies date navigation, fixed bottom navigation, saved bookmarks across reload, language selection and Settings.
+- The initial complete run produced 21 RGB PNG drafts: iPhone 6.9-inch (1320 × 2868), iPad 13-inch (2064 × 2752), and Android phone (1080 × 1920), with separate TR/EN folders. English captures cover static translated UI only; the production translation endpoint is not simulated.
+- The first run exposed a real fixed-navigation stacking defect. It was corrected, and the subsequent run passed. Tablet width and card readability were then refined; verify the latest run and inspect images before submission.
+- Store specs: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications and https://support.google.com/googleplay/android-developer/answer/9866151
+- These are browser-rendered draft assets, not images from signed native builds. Do not submit them without reviewing native device results, image/content rights, and final publisher approval.
+- The Android debug build and iOS unsigned simulator build both succeeded after retry on run 49864038020; neither is a signed release artifact. Build the latest code and test on actual devices.
+- See SUPPORT-DRAFT.md for the bilingual support copy. No live support or deletion functionality is claimed before publisher confirmation.
