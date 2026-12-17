@@ -81,6 +81,7 @@ jobs:
           if-no-files-found: error
   ios:
     runs-on: macos-15-intel
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: mobile-app
@@ -144,3 +145,13 @@ jobs:
           name: ios-unsigned-release
           path: mobile-app/build/ios-unsigned-release.zip
           if-no-files-found: error
+      - name: Launch iPhone and iPad simulator builds and capture startup screenshots
+        run: python3 scripts/capture_ios_simulator_smoke.py
+      - name: Upload native simulator review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-smoke
+          path: mobile-app/ios-simulator-smoke/
+          if-no-files-found: warn
+          retention-days: 30
