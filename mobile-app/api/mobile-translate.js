@@ -80,22 +80,27 @@ module.exports = async function handler(req, res) {
   const ipKey = "mobile:tr:v1:rate:"+minute+":"+hash(ip).slice(0,24);
   const requestKey = "mobile:tr:v1:requests:"+day;
   const cacheKey = "mobile:tr:v1:cache:"+hash(input);
+  let stage = "rate";
   try {
     if (Number(await redis(["EVAL",RATE_SCRIPT,2,ipKey,requestKey])) !== 1) {
       res.setHeader("Retry-After","60"); return res.status(429).json({error:"Rate limit reached"});
     }
+    stage = "cache-read";
     const cached = await redis(["GET",cacheKey]);
     if (typeof cached === "string" && cached.trim()) return res.status(200).json({text:cached});
+    stage = "budget";
     const parts = chunks(input);
     const chars = parts.reduce((n,part)=>n+Array.from(part).length,0);
     if (!parts.length || Number(await redis(["EVAL",BUDGET_SCRIPT,1,"mobile:tr:v1:budget:"+day,chars,DAILY_CHARS])) !== 1)
       return res.status(503).json({error:"Daily translation budget reached"});
+    stage = "provider";
     const translated = (await Promise.all(parts.map(translatePart))).join(" ");
+    stage = "cache-write";
     await redis(["SET",cacheKey,translated,"EX",CACHE_SECONDS]);
     return res.status(200).json({text:translated});
   } catch (error) {
     // Do not log article text, IPs, or upstream credentials.
-    console.error("Mobile translation unavailable");
+    console.error("Mobile translation unavailable", stage);
     return res.status(503).json({error:"Translation unavailable"});
   }
 };
