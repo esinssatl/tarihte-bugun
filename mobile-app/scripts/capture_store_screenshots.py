@@ -17,6 +17,7 @@ OUT = ROOT / "store-screenshot-drafts"
 OUT.mkdir(exist_ok=True)
 DEVICES = {
     "iphone-69": (440, 956, 3, (1320, 2868)),
+    "iphone-medium": (402, 874, 3, (1206, 2622)),
     "ipad-13": (1032, 1376, 2, (2064, 2752)),
     "android-phone": (360, 640, 3, (1080, 1920)),
 }

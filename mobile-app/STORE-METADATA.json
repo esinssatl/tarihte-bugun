@@ -27,5 +27,7 @@
   },
   "developerAccountType": "individual",
   "appleSellerName": "Verified individual legal name (pending enrollment)",
-  "googleDeveloperDisplayName": "Tarihte Bugün (proposed; verified personal legal name also disclosed)"
+  "googleDeveloperDisplayName": "ESDevelops (chosen in Play Console; verified legal name and required contact disclosures also apply)",
+  "releaseSequence": "iOS and iPadOS first; Android deferred pending physical device and account verification",
+  "appleEnrollmentStatus": "Submitted by account holder; last observed Enrollment Pending on December 17, 2026"
 }
