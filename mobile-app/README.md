@@ -8,3 +8,7 @@ Release gate: verify source edition parity, production API URL and CORS, privacy
 
 ## Shared web/native release procedure
 Use `mobile-app/www` as the canonical frontend for future releases. Deploy the same frontend files to Vercel together with the server-side translation endpoint. Do not copy HTML back from rendered Vercel previews: injected feedback scripts can break inline application code. Native builds use the configured remote translation endpoint; web uses the relative API route. Verify both against the same source newspaper date before promoting a preview. Never include server credentials in frontend files.
+
+
+## Mobile translation and support
+Native apps use https://tarihte-bugun-mobile-test.vercel.app/api/mobile-translate; web previews deploy `api/mobile-translate.js` at the same relative route. The separate legacy website API is not replaced. The mobile endpoint uses MyMemory and Upstash; both Redis variables must be configured in the intended environment. Anonymous translations have a shared 4,500-character daily budget, and successful translations are cached for 30 days. A failed or clearly incomplete translation leaves the original Turkish. This is a limited test service, not a production-scale translation SLA. Store support URL: https://tarihte-bugun-mobile-test.vercel.app/support.html. Run `node --test scripts/test-mobile-translation.cjs` with no secrets.

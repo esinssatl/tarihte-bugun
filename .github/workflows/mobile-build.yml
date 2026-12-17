@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'mobile-app/www/**'
+      - 'mobile-app/api/**'
+      - 'mobile-app/scripts/test-mobile-translation.cjs'
       - 'mobile-app/capacitor.config.json'
       - '.github/workflows/mobile-build.yml'
 jobs:
@@ -23,6 +25,8 @@ jobs:
           java-version: '21'
       - name: Validate inline JavaScript
         run: node -e "const fs=require('fs'); const vm=require('vm'); const html=fs.readFileSync('www/index.html','utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)){if(m[1].trim())new vm.Script(m[1]);}"
+      - name: Test mobile translation endpoint
+        run: node --test scripts/test-mobile-translation.cjs
       - run: npm install
       - run: npm install --no-save @capacitor/assets
       - run: mkdir -p assets && curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
@@ -46,6 +50,8 @@ jobs:
           node-version: '22'
       - name: Validate inline JavaScript
         run: node -e "const fs=require('fs'); const vm=require('vm'); const html=fs.readFileSync('www/index.html','utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)){if(m[1].trim())new vm.Script(m[1]);}"
+      - name: Test mobile translation endpoint
+        run: node --test scripts/test-mobile-translation.cjs
       - run: npm install
       - run: npm install --no-save @capacitor/assets
       - run: mkdir -p assets && curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png

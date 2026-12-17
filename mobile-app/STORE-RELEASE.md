@@ -40,7 +40,7 @@ Explore the past with Today in History. Read historical events from Türkiye and
 - Bilingual support.html and in-app Settings link implemented. Reader stories and each gallery image have a Report link that opens a local email draft containing a contribution identifier and a prompt for the reason. The user must send the message manually; there is no automated report delivery or moderation queue.
 - Email link structure and encoding were checked without sending any email. Validate external email handling in the signed Android/iOS builds and confirm who monitors and resolves these messages.
 - The latest source website implements authenticated account deletion. The mobile app routes directly to that existing page; actual end-to-end deletion and associated data/file cleanup must still be verified before submission.
-- Confirm privacy policy and publish a publicly accessible, stable support URL before store submission; the Vercel preview is not a final store support URL.
+- Public support URL: https://tarihte-bugun-mobile-test.vercel.app/support.html (HTTP 200; approved email displayed). Confirm final privacy policy and monitored support intake before store submission.
 
 ## Shared account deletion — latest source integration
 - Public source member panel and JavaScript both returned HTTP 200 and contained the deletion control and authenticated edge function call. The edge function's CORS preflight returned HTTP 200 for the original website origin. No destructive request was made.
@@ -52,3 +52,8 @@ Explore the past with Today in History. Read historical events from Türkiye and
 - Remaining release gate: verify actual deletion for an explicitly authorized disposable member with representative test contributions, check database and storage cleanup, confirm store metadata URLs and final privacy disclosures. No existing user's account was deleted.
 
 - Source migration `supabase/migrations/20261216210000_member_submissions_delete_with_account.sql` explicitly changes the reader-submissions foreign key to ON DELETE CASCADE; its comments describe existing profile and visual-record cascade relationships. This verifies intended source behavior, not migration deployment or actual deletion results.
+
+## Mobile translation release checks
+- The dedicated public native endpoint is https://tarihte-bugun-mobile-test.vercel.app/api/mobile-translate. Public root and its legacy API are unchanged. Verified native-origin preflight and live Turkish-to-English sample responses after restoring Redis variables to the production environment. A poor provider sample exposed a severe truncation case, now guarded; machine translation accuracy cannot be guaranteed.
+- Redis-backed request and daily character limits, 30-day translation cache, and Turkish fallback are implemented. The anonymous MyMemory test budget is 4,500 characters shared per day; cached articles need no provider call. Confirm an adequate provider quota, translation quality, and terms before broad public release.
+- Android debug and iOS unsigned simulator run 49956488279 passed on the previous frontend; rerun for the endpoint update and test the signed builds on real devices. No store upload has been made.

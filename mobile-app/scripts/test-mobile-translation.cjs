@@ -11,6 +11,9 @@ test("UTF-8 byte limit, content preservation, native origin and untrusted origin
     assert(p.every(x=>Buffer.byteLength(x,"utf8")<=480));
     assert.equal(p.join("").replace(/\s/gu,""),s.replace(/\s/gu,""));
   }
+  assert(!handle.plausibleTranslation("Bugün güzel bir gün.", "güzel"));
+  assert(handle.plausibleTranslation("Türkiye Cumhuriyeti 1923 yılında kuruldu.", "The Republic of Türkiye was founded in 1923."));
+  assert(handle.plausibleTranslation("Ankara", "Ankara"));
   assert(handle.allowedOrigin("capacitor://localhost"));
   assert(handle.allowedOrigin("https://tarihte-bugun-mobile-test.vercel.app"));
   assert(!handle.allowedOrigin("https://untrusted.example"));
