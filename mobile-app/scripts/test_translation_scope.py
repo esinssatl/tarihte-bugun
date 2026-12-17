@@ -63,7 +63,14 @@ try:
           editionCache.set(iso(), records.map(value => ({status:'fulfilled',value})));
           en=true; page='home'; render();
         }""")
+        # English UI is independent of permission to send editorial text.
+        expect(page.get_by_role("button", name="Enable editorial translation", exact=True)).to_be_visible()
+        page.wait_for_timeout(700)
+        assert not sent, sent
+        assert page.evaluate("translationConsent === false")
+        page.get_by_role("button", name="Enable editorial translation", exact=True).click()
         wait_for_translation(page)
+        assert page.evaluate("localStorage.getItem(translationConsentKey) === 'yes'")
         reader = page.locator('section[data-translation-scope="reader"]')
         expect(reader).to_have_count(2)
         for original in (
@@ -93,6 +100,23 @@ try:
             assert not tile.inner_text().startswith("Translated:")
         assert not any("READER_" in text for text in sent), sent
         assert page.evaluate("[sectionTranslationScope(-1), sectionTranslationScope(15), sectionTranslationScope(16)]") == ["none", "reader", "none"]
+        page.evaluate("page='settings';render()")
+        expect(page.get_by_role("link", name="Privacy policy ↗", exact=True)).to_have_attribute("href", "./privacy.html#en")
+        page.get_by_role("button", name="Disable editorial translation", exact=True).click()
+        expect(page.get_by_text("Translation permission disabled.", exact=True)).to_be_visible()
+        assert page.evaluate("localStorage.getItem(translationConsentKey) === 'no' && translationCache.size === 0")
+        before = len(sent)
+        page.evaluate("page='detail';selected=0;render()")
+        expect(page.locator("article h2")).to_have_text("EDITORIAL_HISTORY_TITLE_FIXTURE")
+        expect(page.get_by_role("button", name="Enable editorial translation", exact=True)).to_be_visible()
+        page.wait_for_timeout(700)
+        assert len(sent) == before, sent
+        page.evaluate("page='settings';render()")
+        page.locator("#privacy-policy-link").click()
+        expect(page).to_have_url(origin + "/privacy.html#en")
+        expect(page.locator("h1")).to_contain_text("Privacy Policy")
+        expect(page.locator("#en")).to_contain_text("90 days")
+        expect(page.locator("#tr")).to_contain_text("90 gün")
         print(f"PASS: intercepted {len(sent)} synthetic editorial requests; no reader text or source-link label transmitted.")
         context.close()
         browser.close()

@@ -7,7 +7,7 @@
   "sku": "TARIHTE-BUGUN-001 (proposed)",
   "supportUrl": "https://tarihte-bugun-mobile-test.vercel.app/support.html",
   "accountDeletionUrl": "https://4mevsimsarkilar-star.github.io/tarihte-bugun/uye-paneli.html#close-member-account",
-  "privacyPolicyUrl": null,
+  "privacyPolicyUrl": "https://tarihte-bugun-mobile-test.vercel.app/privacy.html",
   "category": "Pending final content classification",
   "localizations": {
     "tr-TR": {
@@ -15,14 +15,14 @@
       "appleSubtitle": "Günlük bir tarih gazetesi",
       "googleShortDescription": "Her gün tarihe bir yolculuk: olaylar, kültür, takvim ve kaydedilenler.",
       "appleKeywords": "tarih,takvim,geçmiş,kültür,türkiye,dünya,olaylar,gazete,arşiv,bilgi",
-      "description": "Geçmişin izlerini her gün yeniden keşfedin.\n\nTarihte Bugün, Türkiye ve dünyadan tarihî olayları eski bir gazetenin sıcak ve tanıdık görünümüyle bir araya getirir.\n\n• Takvimden dilediğiniz tarihi seçin.\n• Türkiye ve dünya tarihinden yayımlanmış olayları okuyun.\n• Şiir, fıkra, kelime ve diğer kültür köşelerini keşfedin.\n• İlginizi çeken bölümleri daha sonra okumak için kaydedin.\n• Mürekkebin İzinde ve Kadrajın İzinde bölümlerindeki onaylanmış okur katkılarını inceleyin.\n• Türkçe ve İngilizce arayüz arasında geçiş yapın. Editoryal metinler uygun olduğunda makine çevirisiyle gösterilir; okur katkıları özgün dillerinde kalır.\n\nÜyelik ve katkı işlemleri kaynak gazetenin web sitesinde yürütülür. Sorular ve içerik bildirimleri için: editor.todayinhistory@gmail.com."
+      "description": "Geçmişin izlerini her gün yeniden keşfedin.\n\nTarihte Bugün, Türkiye ve dünyadan tarihî olayları eski bir gazetenin sıcak ve tanıdık görünümüyle bir araya getirir.\n\n• Takvimden dilediğiniz tarihi seçin.\n• Türkiye ve dünya tarihinden yayımlanmış olayları okuyun.\n• Şiir, fıkra, kelime ve diğer kültür köşelerini keşfedin.\n• İlginizi çeken bölümleri daha sonra okumak için kaydedin.\n• Mürekkebin İzinde ve Kadrajın İzinde bölümlerindeki onaylanmış okur katkılarını inceleyin.\n• Türkçe ve İngilizce arayüz arasında geçiş yapın. İsteğe bağlı editoryal metin çevirisi uygun olduğunda gösterilir; okur katkıları özgün dillerinde kalır.\n\nÜyelik ve katkı işlemleri kaynak gazetenin web sitesinde yürütülür. Sorular ve içerik bildirimleri için: editor.todayinhistory@gmail.com."
     },
     "en-US": {
       "name": "Today in History",
       "appleSubtitle": "History in newspaper form",
       "googleShortDescription": "Explore daily history, culture and dates in a vintage newspaper.",
       "appleKeywords": "history,calendar,events,culture,turkey,world,archive,newspaper,reference",
-      "description": "Discover a new page of the past every day.\n\nToday in History brings together published historical events from Türkiye and around the world in the warm, familiar style of a vintage newspaper.\n\n• Choose a date using the calendar.\n• Read published events from Turkish and world history.\n• Explore poetry, humor, vocabulary and other cultural features.\n• Save sections to revisit later.\n• Browse approved reader stories and photographs in the newspaper's reader sections.\n• Switch between Turkish and English interfaces. Machine translation of editorial text is shown when available; reader contributions remain in their original language.\n\nMembership and contributions are managed on the original newspaper website. For help or content reports: editor.todayinhistory@gmail.com."
+      "description": "Discover a new page of the past every day.\n\nToday in History brings together published historical events from Türkiye and around the world in the warm, familiar style of a vintage newspaper.\n\n• Choose a date using the calendar.\n• Read published events from Turkish and world history.\n• Explore poetry, humor, vocabulary and other cultural features.\n• Save sections to revisit later.\n• Browse approved reader stories and photographs in the newspaper's reader sections.\n• Switch between Turkish and English interfaces. Optional machine translation of editorial text is available when enabled; reader contributions remain in their original language.\n\nMembership and contributions are managed on the original newspaper website. For help or content reports: editor.todayinhistory@gmail.com."
     }
   },
   "developerAccountType": "individual",

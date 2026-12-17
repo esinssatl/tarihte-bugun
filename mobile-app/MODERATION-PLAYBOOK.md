@@ -9,7 +9,7 @@ The app opens an email draft; a report is received only when the user sends it. 
 2. Prioritize urgent risks, privacy exposures and unlawful content; refer to the appropriate responsible source administrator. Avoid promising removal if not authorized to perform it.
 3. Acknowledge receipt, investigate the published item, request only necessary clarifications, and record the decision. Suggested internal target (not a promise): acknowledge within one business day; assess high-risk reports as soon as practical.
 4. Notify the reporter when feasible and document resolution. Local hide/unhide affects only the app device; permanent editorial removal is managed at the source. Confirm moderation terms and repeat-abuse enforcement.
-5. Review and remove support records under a confirmed retention/deletion schedule. Proposed for review: 90 days after closure unless a legal obligation, safety issue or dispute requires longer. No records have been deleted.
+5. Retention approved by Esin on December 17, 2026: retain support correspondence up to 90 days after case closure unless a legal obligation, security issue or dispute requires longer retention. Record the closure date and review closed support cases regularly; remove eligible correspondence, attachments and copies and handle any deletion request. This is a manual operational procedure, not automatic Gmail deletion. No records have been deleted.
 6. Verify with an authorized disposable account before public release that report intake, moderation, blocking, account deletion and associated storage cleanup work end to end.
 
 ## Draft responses (not sent)
