@@ -107,6 +107,28 @@ try:
             expect(page.locator("#view h1")).to_have_text("Settings")
             expect(page.locator("#view h2").first).to_have_text("Hidden members")
             capture(page, device, "en", "03-settings", dims)
+            # Verify the report link opens a correctly escaped email draft, without sending.
+            report = page.evaluate("""() => {
+                const div = document.createElement('div');
+                div.innerHTML = reportControl({id: 'fixture&cc=invalid@example.test'}, 'photo');
+                return div.querySelector('a').getAttribute('href');
+            }""")
+            assert report.startswith("mailto:esin.sagl@gmail.com?subject=")
+            assert "fixture%26cc%3Dinvalid%40example.test" in report
+            page.get_by_role("link", name="Support page").click()
+            expect(page.locator("#title")).to_have_text("Support and contact")
+            expect(page.locator("#en .contact p a")).to_have_text("esin.sagl@gmail.com")
+            expect(page.locator("#en .contact .action")).to_have_attribute("href",
+                "mailto:esin.sagl@gmail.com?subject=Today%20in%20History%20-%20Support")
+            page.locator("#tr-link").click()
+            expect(page.locator("#title")).to_have_text("Destek ve iletişim")
+            expect(page.locator("#tr .contact p a")).to_have_text("esin.sagl@gmail.com")
+            capture(page, device, "tr", "05-destek", dims)
+            page.locator("#en-link").click()
+            expect(page.locator("#title")).to_have_text("Support and contact")
+            capture(page, device, "en", "04-support", dims)
+            page.locator("#back").click()
+            expect(page.locator("header h1")).to_have_text("Today in History")
             assert not errors, errors
             context.close()
         browser.close()
