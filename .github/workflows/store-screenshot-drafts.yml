@@ -1,0 +1,35 @@
+name: Store screenshot drafts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile-app/www/**'
+      - 'mobile-app/scripts/capture_store_screenshots.py'
+      - '.github/workflows/store-screenshot-drafts.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned screenshot dependencies
+        run: |
+          python -m pip install playwright==1.56.0 Pillow==11.3.0
+          python -m playwright install --with-deps chromium
+      - name: Exercise navigation and capture browser screenshot drafts
+        run: python mobile-app/scripts/capture_store_screenshots.py
+      - name: Upload review-only screenshots and capture report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshot-drafts
+          path: mobile-app/store-screenshot-drafts/
+          if-no-files-found: warn
+          retention-days: 30
