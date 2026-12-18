@@ -53,7 +53,16 @@ jobs:
           npx capacitor-assets generate --ios
           npx cap sync ios
           node scripts/configure-native-release.cjs ios
-      - name: Archive and export locally with automatic Apple signing
+      # No development profile or registered device is required for App Store distribution.
+      # Archive unsigned, then request cloud-managed distribution signing at export.
+      - name: Archive iOS release without development signing
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/TarihteBugun.xcarchive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive
+      - name: Export using automatic Apple distribution signing
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -72,9 +81,6 @@ jobs:
           unset ASC_PRIVATE_KEY
           openssl pkey -in "$keyfile" -noout
           auth=(-allowProvisioningUpdates -authenticationKeyPath "$keyfile" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/TarihteBugun.xcarchive \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic "${auth[@]}" archive
           python3 - "$signing_dir/ExportOptions.plist" <<'PY'
           import os, plistlib, sys
           with open(sys.argv[1], 'wb') as f:
@@ -106,8 +112,10 @@ jobs:
           codesign --verify --deep --strict "$app"
           codesign -dv --verbose=4 "$app" 2>"$verify_dir/signing.txt"
           grep -Fqx "TeamIdentifier=$APPLE_TEAM_ID" "$verify_dir/signing.txt"
+          grep -Eq '^Authority=(Apple Distribution|iPhone Distribution):' "$verify_dir/signing.txt"
           codesign -d --entitlements :- "$app" > "$verify_dir/entitlements.plist"
-          python3 - "$app" "$verify_dir/entitlements.plist" <<'PY'
+          security cms -D -i "$app/embedded.mobileprovision" > "$verify_dir/profile.plist"
+          python3 - "$app" "$verify_dir/entitlements.plist" "$verify_dir/profile.plist" <<'PY'
           import json, os, plistlib, sys
           from pathlib import Path
           app = Path(sys.argv[1])
@@ -115,6 +123,13 @@ jobs:
               info = plistlib.load(f)
           with open(sys.argv[2], 'rb') as f:
               entitlements = plistlib.load(f)
+          with open(sys.argv[3], 'rb') as f:
+              profile = plistlib.load(f)
+          assert not profile.get('ProvisionedDevices')
+          assert not profile.get('ProvisionsAllDevices')
+          assert os.environ['APPLE_TEAM_ID'] in profile['TeamIdentifier']
+          assert profile['Entitlements'].get('get-task-allow') is not True
+          assert profile['Entitlements']['application-identifier'] == os.environ['APPLE_TEAM_ID']+'.'+os.environ['EXPECTED_BUNDLE_ID']
           assert info['CFBundleIdentifier'] == os.environ['EXPECTED_BUNDLE_ID']
           assert info['CFBundleShortVersionString'] == json.loads(Path('package.json').read_text())['version']
           assert info['CFBundleVersion'] == os.environ['RELEASE_BUILD_NUMBER']
