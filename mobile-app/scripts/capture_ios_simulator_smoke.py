@@ -43,6 +43,27 @@ def command(*args, timeout=120, check=True):
         raise RuntimeError("simctl " + str(args[0]) + " failed: " + result.stderr.strip())
     return result
 
+def retry_timeout(*args, timeout, attempts=2):
+    """Retry only timed-out simulator operations; real command failures still fail."""
+    for attempt in range(1, attempts + 1):
+        print(f"simctl {args[0]}: attempt {attempt}/{attempts} (limit {timeout}s)", flush=True)
+        try:
+            return command(*args, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if attempt == attempts:
+                raise
+            print(f"simctl {args[0]} timed out; retrying after a short pause", flush=True)
+            time.sleep(10)
+
+def optional_command(*args, timeout=45):
+    """Cosmetic overrides and cleanup must not obscure the actual smoke-test result."""
+    try:
+        result = command(*args, timeout=timeout, check=False)
+        if result.returncode:
+            print(f"::warning::simctl {args[0]} returned {result.returncode}: {result.stderr.strip()}", flush=True)
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        print(f"::warning::simctl {args[0]} could not complete: {exc}", flush=True)
+
 def version(runtime):
     return tuple(int(n) for n in re.findall(r"\d+", runtime.get("version", "")))
 
@@ -64,6 +85,7 @@ report = {
     "runtime": runtime["name"],
     "type": "Native iOS simulator startup screenshots only; unsigned build",
     "screenshots": [],
+    "failures": [],
 }
 
 def screenshot_dimensions(path):
@@ -81,14 +103,22 @@ def capture(label, candidates, allowed_dimensions):
                    kind["identifier"], runtime["identifier"]).stdout.strip()
     try:
         print(f"Booting {kind['name']} ({runtime['name']})", flush=True)
-        command("boot", udid, timeout=120)
-        command("bootstatus", udid, "-b", timeout=360)
-        command("ui", udid, "appearance", "light", check=False)
-        command("status_bar", udid, "override", "--time", "9:41", "--dataNetwork", "wifi",
-                "--wifiMode", "active", "--wifiBars", "3", "--batteryState", "unplugged",
-                "--batteryLevel", "100", check=False)
-        command("install", udid, str(APP), timeout=120)
-        launch = command("launch", udid, bundle_id, timeout=120)
+        try:
+            command("boot", udid, timeout=120)
+        except subprocess.TimeoutExpired:
+            # boot may already have started; wait for its observable boot status.
+            print("Boot command timed out; checking boot status before proceeding", flush=True)
+        retry_timeout("bootstatus", udid, "-b", timeout=420)
+        # Slow hosted Intel simulators can exceed the former two-minute install limit.
+        # Retry timeouts only, and confirm the app is actually installed before launching.
+        retry_timeout("install", udid, str(APP), timeout=300)
+        command("get_app_container", udid, bundle_id, "app", timeout=90)
+        optional_command("ui", udid, "appearance", "light")
+        optional_command("status_bar", udid, "override", "--time", "9:41", "--dataNetwork", "wifi",
+                         "--wifiMode", "active", "--wifiBars", "3", "--batteryState", "unplugged",
+                         "--batteryLevel", "100")
+        print(f"Launching {bundle_id} on {kind['name']}", flush=True)
+        launch = command("launch", udid, bundle_id, timeout=180)
         match = re.search(r":\s*(\d+)\s*$", launch.stdout)
         if not match:
             raise RuntimeError("Could not confirm simulator process ID: " + launch.stdout)
@@ -105,11 +135,17 @@ def capture(label, candidates, allowed_dimensions):
                                       "pixels": list(dimensions), "launch_process_alive": True})
         print(f"Captured {label} {dimensions}", flush=True)
     finally:
-        command("shutdown", udid, timeout=120, check=False)
-        command("delete", udid, timeout=120, check=False)
+        optional_command("shutdown", udid, timeout=90)
+        optional_command("delete", udid, timeout=90)
 
 try:
     for label, (candidates, dimensions) in TARGETS.items():
-        capture(label, candidates, dimensions)
+        try:
+            capture(label, candidates, dimensions)
+        except (RuntimeError, subprocess.SubprocessError, OSError, AssertionError) as exc:
+            report["failures"].append({"device": label, "error": str(exc)})
+            print(f"::error::{label} smoke test failed: {exc}", flush=True)
+    if report["failures"] or len(report["screenshots"]) != len(TARGETS):
+        raise RuntimeError("Native simulator launch verification incomplete; see report.json and logs")
 finally:
     (OUT / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
