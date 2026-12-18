@@ -1,0 +1,131 @@
+name: iOS distribution signing (verification only)
+
+# This workflow deliberately has no upload, pull_request or push trigger.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-distribution-signing
+  cancel-in-progress: false
+
+jobs:
+  verify-signing:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    environment: ios-signing
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile-app
+    env:
+      APPLE_TEAM_ID: H9DFKFP72L
+      EXPECTED_BUNDLE_ID: com.esinssatl.tarihtebugun
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Select Xcode 26 and set an independent release build number
+        run: |
+          set -euo pipefail
+          XCODE_DIR=$(python3 -c 'import glob,re; paths=[p for p in glob.glob("/Applications/Xcode_26*.app") if re.fullmatch(r"/Applications/Xcode_26(?:\.\d+)*\.app",p)]; print(max(paths,key=lambda p: tuple(map(int,re.findall(r"\d+",p)))))')
+          sudo xcode-select -s "$XCODE_DIR/Contents/Developer"
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          test "${SDK%%.*}" -ge 26
+          test "$GITHUB_RUN_ATTEMPT" -lt 100
+          echo "RELEASE_BUILD_NUMBER=$((100000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
+      - name: Validate and prepare the existing iOS project
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./capacitor.config.json').appId")" = "$EXPECTED_BUNDLE_ID"
+          node --test scripts/test-mobile-translation.cjs
+          npm ci --no-audit --no-fund
+          mkdir -p assets
+          curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
+          npx cap add ios --packagemanager CocoaPods
+          npx capacitor-assets generate --ios
+          npx cap sync ios
+          node scripts/configure-native-release.cjs ios
+      - name: Archive and export locally with automatic Apple signing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" || -z "$ASC_PRIVATE_KEY" ]]; then
+            echo "::error::Configure the protected ios-signing environment and its three Apple secrets before running this job."
+            exit 1
+          fi
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/ios-signing.XXXXXX")
+          trap 'rm -rf "$signing_dir"' EXIT
+          keyfile="$signing_dir/AuthKey.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$keyfile"
+          unset ASC_PRIVATE_KEY
+          openssl pkey -in "$keyfile" -noout
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$keyfile" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/TarihteBugun.xcarchive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic "${auth[@]}" archive
+          python3 - "$signing_dir/ExportOptions.plist" <<'PY'
+          import os, plistlib, sys
+          with open(sys.argv[1], 'wb') as f:
+              plistlib.dump({
+                  'method': 'app-store-connect',
+                  'destination': 'export',
+                  'signingStyle': 'automatic',
+                  'teamID': os.environ['APPLE_TEAM_ID'],
+                  'manageAppVersionAndBuildNumber': False,
+                  'uploadSymbols': False,
+              }, f)
+          PY
+          xcodebuild -exportArchive -archivePath build/TarihteBugun.xcarchive \
+            -exportPath build/ios-distribution \
+            -exportOptionsPlist "$signing_dir/ExportOptions.plist" "${auth[@]}"
+      - name: Verify signed IPA (do not publish or retain an artifact)
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          ipas=(build/ios-distribution/*.ipa)
+          test "${#ipas[@]}" -eq 1
+          unzip -tq "${ipas[0]}"
+          verify_dir=$(mktemp -d "$RUNNER_TEMP/ios-verify.XXXXXX")
+          trap 'rm -rf "$verify_dir" build/ios-distribution build/TarihteBugun.xcarchive' EXIT
+          unzip -q "${ipas[0]}" -d "$verify_dir"
+          apps=("$verify_dir"/Payload/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          codesign --verify --deep --strict "$app"
+          codesign -dv --verbose=4 "$app" 2>"$verify_dir/signing.txt"
+          grep -Fqx "TeamIdentifier=$APPLE_TEAM_ID" "$verify_dir/signing.txt"
+          codesign -d --entitlements :- "$app" > "$verify_dir/entitlements.plist"
+          python3 - "$app" "$verify_dir/entitlements.plist" <<'PY'
+          import json, os, plistlib, sys
+          from pathlib import Path
+          app = Path(sys.argv[1])
+          with (app/'Info.plist').open('rb') as f:
+              info = plistlib.load(f)
+          with open(sys.argv[2], 'rb') as f:
+              entitlements = plistlib.load(f)
+          assert info['CFBundleIdentifier'] == os.environ['EXPECTED_BUNDLE_ID']
+          assert info['CFBundleShortVersionString'] == json.loads(Path('package.json').read_text())['version']
+          assert info['CFBundleVersion'] == os.environ['RELEASE_BUILD_NUMBER']
+          assert int(info['DTSDKName'].removeprefix('iphoneos').split('.')[0]) >= 26
+          assert entitlements.get('com.apple.developer.team-identifier') == os.environ['APPLE_TEAM_ID']
+          assert entitlements.get('get-task-allow') is not True
+          assert entitlements.get('application-identifier') == os.environ['APPLE_TEAM_ID']+'.'+os.environ['EXPECTED_BUNDLE_ID']
+          for manifest in app.rglob('PrivacyInfo.xcprivacy'):
+              with manifest.open('rb') as f:
+                  plistlib.load(f)
+              print('Parseable privacy manifest:', manifest.relative_to(app))
+          print('Verified distribution IPA:', info['CFBundleIdentifier'], info['CFBundleShortVersionString'], info['CFBundleVersion'])
+          PY
+          echo "Apple distribution signature and IPA verified. No upload performed." >> "$GITHUB_STEP_SUMMARY"
