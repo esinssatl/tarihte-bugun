@@ -6,6 +6,7 @@ on:
       - 'mobile-app/www/**'
       - 'mobile-app/scripts/capture_store_screenshots.py'
       - 'mobile-app/scripts/test_translation_scope.py'
+      - 'mobile-app/scripts/test_special_days.py'
       - '.github/workflows/store-screenshot-drafts.yml'
 permissions:
   contents: read
@@ -26,6 +27,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Verify editorial-only translation using isolated synthetic fixtures
         run: python mobile-app/scripts/test_translation_scope.py
+      - name: Verify selected-date special-day countdown using isolated calendar fixtures
+        run: python mobile-app/scripts/test_special_days.py
       - name: Exercise navigation and capture browser screenshot drafts
         run: python mobile-app/scripts/capture_store_screenshots.py
       - name: Upload review-only screenshots and capture report
