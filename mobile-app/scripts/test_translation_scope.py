@@ -64,12 +64,25 @@ try:
           en=true; page='home'; render();
         }""")
         # English UI is independent of permission to send editorial text.
-        expect(page.get_by_role("button", name="Enable editorial translation", exact=True)).to_be_visible()
+        expect(page.get_by_role("dialog", name="Translate articles?")).to_be_visible()
+        expect(page.locator('#view > header')).to_be_visible()
+        expect(page.locator('#view section[aria-label="Translation choices"]')).to_have_count(0)
+        # Dismissing does not send data and the decision survives toggles and reloads.
+        page.get_by_role("button", name="Continue without translation", exact=True).click()
+        expect(page.get_by_role("dialog")).not_to_be_visible()
+        assert page.evaluate("localStorage.getItem(translationConsentKey) === 'no'")
+        page.evaluate("en=false; render(); en=true; render()")
+        expect(page.get_by_role("dialog")).not_to_be_visible()
         page.wait_for_timeout(700)
         assert not sent, sent
         assert page.evaluate("translationConsent === false")
+        page.evaluate("page='settings'; render()")
+        expect(page.get_by_role("heading", name="Optional editorial translation")).to_be_visible()
         page.get_by_role("button", name="Enable editorial translation", exact=True).click()
+        page.evaluate("page='home'; render()")
         wait_for_translation(page)
+        assert page.locator("#view > header").count() == 1
+        assert page.evaluate("document.querySelector('#view').firstElementChild.tagName === 'HEADER'")
         assert page.evaluate("localStorage.getItem(translationConsentKey) === 'yes'")
         reader = page.locator('section[data-translation-scope="reader"]')
         expect(reader).to_have_count(2)
@@ -108,7 +121,8 @@ try:
         before = len(sent)
         page.evaluate("page='detail';selected=0;render()")
         expect(page.locator("article h2")).to_have_text("EDITORIAL_HISTORY_TITLE_FIXTURE")
-        expect(page.get_by_role("button", name="Enable editorial translation", exact=True)).to_be_visible()
+        expect(page.get_by_role("dialog")).not_to_be_visible()
+        expect(page.get_by_text("Original Turkish content · optional translation disabled", exact=True)).to_be_visible()
         page.wait_for_timeout(700)
         assert len(sent) == before, sent
         page.evaluate("page='settings';render()")
@@ -128,6 +142,13 @@ try:
         page.evaluate("page='settings';render()")
         expect(admin).to_be_visible()
         print("PASS: bilingual Settings admin link uses the original trusted login with no app credential form.")
+        # Reload while English and declined; never show the choice again or send text.
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_function("typeof pending !== 'undefined' && !pending.has(iso())", timeout=60000)
+        expect(page.get_by_role("dialog")).not_to_be_visible()
+        assert page.evaluate("translationDecision === 'no' && translationConsent === false")
+        assert len(sent) == before, sent
+        page.evaluate("page='settings';render()")
         page.locator("#privacy-policy-link").click()
         expect(page).to_have_url(origin + "/privacy.html#en")
         expect(page.locator("h1")).to_contain_text("Privacy Policy")
@@ -135,6 +156,21 @@ try:
         expect(page.locator("#tr")).to_contain_text("90 gün")
         print(f"PASS: intercepted {len(sent)} synthetic editorial requests; no reader text or source-link label transmitted.")
         context.close()
+        # Fresh user: the explicit opt-in button and persisted affirmative choice.
+        fresh = browser.new_context(service_workers="block", viewport={"width": 320, "height": 568})
+        fresh.route("**/*", intercept)
+        first = fresh.new_page()
+        first.goto(origin + "/", wait_until="domcontentloaded")
+        first.locator("#lang").click()
+        choice = first.get_by_role("dialog", name="Translate articles?")
+        expect(choice).to_be_visible()
+        choice.get_by_role("button", name="Enable editorial translation", exact=True).click()
+        expect(choice).not_to_be_visible()
+        assert first.evaluate("localStorage.getItem(translationConsentKey) === 'yes'")
+        first.reload(wait_until="domcontentloaded")
+        expect(choice).not_to_be_visible()
+        assert first.evaluate("translationConsent === true")
+        fresh.close()
         browser.close()
 finally:
     server.shutdown()
