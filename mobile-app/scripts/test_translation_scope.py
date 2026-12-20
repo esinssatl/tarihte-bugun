@@ -77,8 +77,8 @@ def intercept(route):
             data=[dict(section_key="today_headline",title="EDITORIAL_COLUMN",body="EDITORIAL_HEADLINE"),
                   dict(section_key="historical_slice",title="EDITORIAL_SLICE",body="EDITORIAL_SLICE_BODY")]
         reply(data)
-    elif "/object/sign/" in url.path:
-        reply({"signedURL":"/object/sign/ID_PRIVATE?token=TOKEN_FIXTURE"})
+    elif req.method=="POST" and "/object/sign/" in url.path:
+        reply({"signedURL":"/object/sign/ID_PRIVATE/"+url.path.rsplit("/",1)[1]+"?token=TOKEN_FIXTURE"})
     elif req.resource_type=="image":
         route.fulfill(content_type="image/svg+xml",body='<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>',headers=cors)
     elif "onthisday" in url.path:
@@ -117,6 +117,7 @@ def test_device(browser,width,height,native):
     expect(page.locator("#special-countdown")).to_be_visible()
     expect(page.locator(".reader-story")).to_have_count(2)
     expect(page.locator(".reader-story .reader-avatar")).to_have_count(1)
+    page.wait_for_function("""() => document.querySelector(".reader-story .reader-avatar")?.naturalWidth > 0""")
     expect(page.locator(".reader-badge")).to_have_text(["ÜYE","MİSAFİR"])
     expect(page.locator(".reader-byline time")).to_have_text("18.12.2026")
     expect(page.locator(".reader-story script")).to_have_count(0)
