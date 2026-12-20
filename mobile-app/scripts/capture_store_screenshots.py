@@ -57,7 +57,7 @@ def settle(page):
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
         for device, (w, h, scale, dims) in DEVICES.items():
             context = browser.new_context(viewport={"width": w, "height": h},
                 device_scale_factor=scale, is_mobile=True, has_touch=True,
@@ -99,8 +99,7 @@ try:
             page.locator("#nav button").nth(3).click()
             expect(page.locator("#view button.detail")).to_have_count(1)
             page.locator("#lang").click()
-            expect(page.get_by_role("dialog", name="Translate articles?")).to_be_visible()
-            page.get_by_role("button", name="Continue without translation", exact=True).click()
+            expect(page.get_by_role("dialog")).to_have_count(0)
             expect(page.locator("#view h1")).to_have_text("Saved")
             capture(page, device, "en", "01-saved", dims)
             page.locator("#nav button").nth(1).click()
@@ -108,7 +107,7 @@ try:
             capture(page, device, "en", "02-calendar", dims)
             page.locator("#settings-label").click()
             expect(page.locator("#view h1")).to_have_text("Settings")
-            expect(page.locator("#view h2").first).to_have_text("Optional editorial translation")
+            expect(page.locator("#view h2").first).to_have_text("Automatic editorial translation")
             capture(page, device, "en", "03-settings", dims)
             # Verify the direct source link without visiting it or deleting any account.
             delete_url = "https://4mevsimsarkilar-star.github.io/tarihte-bugun/uye-paneli.html#close-member-account"

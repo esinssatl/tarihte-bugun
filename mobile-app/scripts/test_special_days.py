@@ -62,7 +62,7 @@ try:
         expect(page.locator(".special-countdown-days")).to_have_text("15 gün kaldı")
         expect(page.locator("#special-countdown")).to_have_attribute("open","")
         page.locator("#lang").click()
-        page.get_by_role("button", name="Continue without translation", exact=True).click()
+        expect(page.get_by_role("dialog")).to_have_count(0)
         expect(page.locator(".special-countdown-name")).to_have_text("New Year's Day")
         expect(page.locator(".special-countdown-days")).to_have_text("15 days left")
         page.locator("#nav button").nth(1).click()
