@@ -155,7 +155,17 @@ def test_device(browser,width,height,native):
         expect(page.locator("article .reader-story")).to_have_count(2)
         expect(page.locator("article .reader-avatar")).to_have_count(1)
         expect(page.locator(".reader-story .reader-text").first).to_contain_text("READER_BODY")
-        page.locator(".reader-actions button[aria-expanded]").click()
+        expand=page.locator(".reader-actions button[aria-expanded]")
+        if lang=="tr":
+            expect(expand).to_have_attribute("aria-expanded","false")
+            expand.click()
+        # Reading position is shared across filters, home, details and language switches.
+        expect(expand).to_have_attribute("aria-expanded","true")
+        expect(page.locator(".reader-text.clipped")).to_have_count(0)
+        expand.click()
+        expect(expand).to_have_attribute("aria-expanded","false")
+        expect(page.locator(".reader-text.clipped")).to_have_count(1)
+        expand.click()
         expect(page.locator(".reader-text.clipped")).to_have_count(0)
         page.locator(".reader-filter select").first.select_option("category")
         page.locator(".reader-filter select").last.select_option("ARCHIVE")
