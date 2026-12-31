@@ -31,75 +31,85 @@ test("the native frontend and offline shell contain all scripts and preserve the
   assert.doesNotMatch(html,/translation-choice|setTranslationConsent|translation disabled/);
   assert.doesNotMatch(read("support.html")+read("privacy.html"),/optional editorial translation|translation is optional|İsteğe bağlı editoryal/i);
 });
-test("all built-in editions for a leap year have local English equivalents",()=>{
+test("daily editions use only published, unsuppressed records; no invented fallback",()=>{
   const {run}=app();
-  const missing=run(`(()=>{
-    const missing=new Set();
-    for(let d=0;d<366;d++){
-      const day=new Date(Date.UTC(2024,0,d+1)).toISOString().slice(0,10);
-      for(const i of [2,3,4,5,6,7,8,9,12,13,14]){
-        const rows=records(i,{daily:[],day});
-        if(!rows?.length)throw Error('Blank daily section '+i);
-        for(const x of rows)for(const field of [x.keepTitle?'':x.title,x.body,x.extra_text])
-          if(field&&!englishText.has(field))missing.add(field);
-      }
-    }
-    for(const [caption] of dailyExtras.photo)if(!englishText.has(caption))missing.add(caption);
-    return [...missing];
+  const r=run(`(()=>{
+    const live=(section_key,title)=>({section_key,title,status:'published',is_suppressed:false});
+    const r={day:'2026-12-20',daily:[live('daily_word','Işık'),live('boy_names','Names'),
+      {section_key:'poem',title:'Archived',status:'archived',is_suppressed:false},
+      {section_key:'photo',title:'Suppressed',status:'published',is_suppressed:true}]};
+    return [records(2,r)[0].title,records(4,r).length,records(10,r).length,records(12,r).length,records(3,r).length,records(3,{daily:null})]
   })()`);
-  assert.equal(missing.length,0,missing.join(","));
-  assert.equal(run("englishText.get('Her yeni gün, öğrenmek için yeni bir fırsattır.')"),"Every new day is a chance to learn something new.");
-  assert.equal(run("englishText.has('Her yeni gün, öğrenmek için yeni bir fırsattır. Düzeltme')"),false);
-});
-test("published edition wins over TDK and defaults, archived keys cannot reappear",()=>{
-  const {run}=app();
-  run("const r={day:'2026-12-20',daily:[],word:[{word:'ışık',meaning:'aydınlık'}],suppressed:[{section_key:'poem'},{section_key:'girl_names'}]}");
-  assert.equal(run("records(2,r)[0].title"),"Işık");
-  assert.equal(run("records(4,r).length"),0);
-  assert.equal(run("records(12,r).length"),1);
-  run("r.daily.push({section_key:'daily_word',title:'Bir'},{section_key:'daily_word',title:'İki'})");
-  assert.equal(run("records(2,r)[0].title"),"İki");
-  assert.equal(run("records(3,{daily:null})"),null);
+  assert.deepEqual(Array.from(r),["Işık",0,0,1,0,null]);
   assert.match(run("content([],11)"),/Bugün doğanlar/);
   assert.match(run("en=true;content([],11)"),/Died today/);
 });
-test("newspaper event order, scope, images, sources, duplicate collapse and date paths",async()=>{
-  const {run,context}=app();
-  const seen=[];
+test("daily content matches the selected issue, date fallback, and explicit publication filters",async()=>{
+  const {run,context}=app();const urls=[];
   context.fetch=async input=>{
-    const u=new URL(input),p=u.pathname;
-    seen.push(u);
+    const u=new URL(input);urls.push(u);
+    if(u.pathname.endsWith("/issues"))return Response.json([{id:47,issue_date:"2026-03-04"}]);
+    if(u.pathname.endsWith("/daily_content"))return Response.json([{
+      section_key:"poem",title:"Published",status:"published",is_suppressed:false
+    },{section_key:"poem",title:"Suppressed",status:"published",is_suppressed:true}]);
+    throw Error("Unexpected endpoint");
+  };
+  let result=await run("publishedDaily('2026-03-04',publishedIssue('2026-03-04'))");
+  assert.equal(result.length,1);assert.equal(result[0].title,"Published");
+  let params=urls.at(-1).searchParams;
+  assert.equal(params.get("issue_id"),"eq.47");assert.equal(params.get("status"),"eq.published");assert.equal(params.get("is_suppressed"),"eq.false");
+  await run("publishedDaily('2026-03-05',Promise.resolve(null))");
+  assert.equal(urls.at(-1).searchParams.get("content_date"),"eq.2026-03-05");
+});
+test("historical archive reads every matching month/day, only published records, and filters duplicates and foreign-language material",async()=>{
+  const {run,context}=app();const seen=[];
+  context.fetch=async input=>{
+    const u=new URL(input),p=u.pathname;seen.push(u);
+    const live={is_published:true,is_suppressed:false,country_scope:"turkiye"};
     if(p.endsWith("/historical_events"))return Response.json([
-      {id:"primary",country_scope:"turkiye",headline:"İlk kayıt",body:"1923 yılında ilk kayıt",is_published:true},
-      {id:"suppressed",is_suppressed:true},{id:"unpublished",is_published:false}]);
-    if(p.endsWith("/period_history_events"))return Response.json([{id:"period",event_year:1750,event_text:"Londra arşivi"}]);
-    if(p.endsWith("/event_sources"))return Response.json([{event_id:"primary",source_id:"a"},{event_id:"primary",source_id:"b"}]);
+      {...live,id:"primary",headline:"İlk liman açılışı",body:"1923 yılında Trabzon limanı açıldı."},
+      {...live,id:"duplicate",headline:"İlk liman açılışı",body:"1923 yılında Trabzon limanı açıldı."},
+      {...live,id:"world",country_scope:"world",headline:"Paris'te yeni müze",body:"Bu tarihte müze açıldı."},
+      {...live,id:"foreign",headline:"The new king",body:"The king was crowned in the city and the army arrived."},
+      {...live,id:"suppressed",is_suppressed:true},{...live,id:"unpublished",is_published:false}]);
+    if(p.endsWith("/event_sources"))return Response.json([{event_id:"primary",source_id:"a"},{event_id:"duplicate",source_id:"b"}]);
     if(p.endsWith("/sources"))return Response.json([{id:"a",institution:"Arşiv",source_url:"https://example.org/document"},
-      {id:"b",source_title:"Katalog araması",source_url:"https://example.org/search"}]);
-    if(p.includes("/en/"))return Response.json({events:[{year:1850,text:"London city bridge opens"},{year:1800,text:"Ottoman court"}]});
-    if(p.includes("/tr/"))return Response.json({events:[
-      {year:1912,text:"Trabzon yeni liman açılışı",pages:[{title:"Trabzon_Limanı",thumbnail:{source:"https://example.org/image"}}]},
-      {year:1912,text:"Trabzon yeni liman açılışı"},{year:1934,text:"Paris yeni müze açılışı"}]});
-    if(p.endsWith("events.csv"))return new Response('id,name_tr,year,type_tr,sultan_tr,source_url\n1,"Bursa, saray",1420,olay,,https://example.org/chronology\n');
+      {id:"b",institution:"Arşiv",source_title:"Katalog araması",source_url:"https://example.org/search"}]);
     throw Error("Unexpected endpoint");
   };
   const result=await run("loadHistory('2026-03-04')");
-  assert.equal(result.partial,false);
-  const list=Array.from(result.events);
-  assert.deepEqual(list.map(x=>x.country_scope),["turkiye","world","turkiye","world","world","turkiye"]);
-  assert.deepEqual(list.map(x=>x.id),["primary","world-onthisday-03-04-1850-0","tr-onthisday-03-04-1912-0","tr-onthisday-03-04-1934-2","gaste-period","ottoman-chronology-1"]);
-  assert.equal(list[0].displaySources.length,1);
-  assert.equal(list[2].image_url,"https://example.org/image");
-  assert.equal(list.at(-1).headline,"1420 — Bursa, saray");
-  assert.equal(seen.filter(u=>u.pathname.endsWith("events.csv")).length,1);
-  assert.ok(seen.some(u=>u.pathname.endsWith("/en/onthisday/events/3/4")));
-  assert.ok(seen.some(u=>u.pathname.endsWith("/tr/onthisday/events/03/04")));
+  assert.equal(result.partial,false);assert.deepEqual(Array.from(result.events,x=>x.id),["primary","world"]);
+  assert.equal(result.events[0].displaySources.length,1);
+  assert.equal(seen.length,3);
   const params=seen[0].searchParams;
-  assert.equal(params.get("event_date"),"eq.2026-03-04");
-  assert.equal(params.get("is_published"),"eq.true");
-  assert.equal(params.get("is_suppressed"),"eq.false");
+  assert.equal(params.get("event_month_day"),"eq.03-04");assert.equal(params.get("event_date"),null);
+  assert.equal(params.get("is_published"),"eq.true");assert.equal(params.get("is_suppressed"),"eq.false");
   assert.equal(params.get("order"),"quality_score.desc,created_at.asc");
   assert.equal(run("cleanShareText('Yazı. Bu olay otomatik takvim akışında keşfedilmiştir. Ek')"),"Yazı.");
+});
+test("calendar types preserve Gregorian day selection, month navigation, Rumi reform and leap day",()=>{
+  const {run}=app();
+  run("date=new Date('2024-02-29T12:00:00');calendarType='miladi'");
+  assert.equal(run("monthDays(date).length"),29);
+  assert.equal(run("calendarParts(date,'rumi').year"),1440);
+  assert.equal(run("calendarParts(new Date('1917-03-01T12:00:00'),'rumi').day"),1);
+  assert.match(run("formatEditionDate(date,'hicri',true)"),/AH$/);
+  assert.ok(run("monthDays(date,'hicri').length")>=29);
+  assert.ok(run("monthDays(date,'hicri').length")<=30);
+  assert.match(run("calendarType='hicri';newspaperURL('event-1')"),/date=2024-02-29&calendar=hicri#event-1$/);
+  assert.equal(run("iso()"),"2024-02-29");
+});
+test("new links and share controls are bilingual, external, and do not expose reader data",()=>{
+  const {run}=app();
+  for(const lang of [true,false]){
+    run('en='+lang);
+    assert.match(run('resourceLinks()'),/Trabzon-Namaz-Vakitleri/);
+    assert.match(run('resourceLinks()'),/youtube\.com\/channel/);
+    assert.match(run('resourceLinks()'),/arsiv\.html/);
+    assert.match(run("shareControls('A & B','event-12')"),/event-12/);
+    assert.match(run("shareControls('A & B','event-12')"),/A &amp; B/);
+    assert.doesNotMatch(run("editorialRecord({title:'<script>test</script>'},0)"),/<script>/);
+  }
 });
 test("Istanbul 00:01 rollover follows today while a selected archive stays on its date",()=>{
   const {run}=app();

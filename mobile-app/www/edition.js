@@ -15,28 +15,42 @@ async function query(table,params){
   if(!Array.isArray(rows))throw Error('Invalid '+table+' response');
   return rows;
 }
+async function publishedIssue(day){
+  const rows=await query('issues',{select:'id,issue_date',issue_date:'eq.'+day,limit:'1'});
+  return rows[0]||null;
+}
+async function publishedDaily(day,issuePromise){
+  // Match the source's issue-aware date scoping. If the issue service is down,
+  // query the public date directly instead; never fetch archived or suppressed bodies.
+  const issue=await issuePromise.catch(()=>null);
+  const params={select:'section_key,title,body,extra_text,source_url,media_url,status,is_suppressed',
+    section_key:'neq.special_day',status:'eq.published',is_suppressed:'eq.false',order:'sort_order.asc'};
+  if(issue?.id!=null)params.issue_id='eq.'+issue.id;else params.content_date='eq.'+day;
+  return (await query('daily_content',params)).filter(isPublishedDaily);
+}
+function isPublishedDaily(x){return x.status==='published'&&x.is_suppressed===false}
+async function issueCover(issuePromise){
+  const issue=await issuePromise;
+  if(issue?.id==null)return [];
+  return query('archive_items',{select:'title,media_url,origin_url,license,attribution',issue_id:'eq.'+issue.id,order:'created_at.desc',limit:'1'});
+}
 async function load(day){
-  const daily=query('daily_content',{select:'section_key,title,body,extra_text,source_url,media_url,status',
-    content_date:'eq.'+day,section_key:'neq.special_day',status:'eq.published',order:'sort_order.asc'});
+  const issue=publishedIssue(day);
   const jobs={
-    daily,
-    // Check suppression without retrieving unpublished text or media.
-    suppressed:query('daily_content',{select:'section_key',content_date:'eq.'+day,section_key:'neq.special_day',status:'neq.published'}),
+    daily:publishedDaily(day,issue),
     history:loadHistory(day),
-    people:query('historical_people',{select:'person_name,record_type,description',event_date:'eq.'+day,order:'person_name.asc'}),
+    people:query('historical_people',{select:'person_name,record_type,description',event_month_day:'eq.'+day.slice(5),order:'person_name.asc'}),
     stories:query('reader_submissions',{select:'id,nickname,title,body,category,created_at,user_id',status:'eq.approved',order:'created_at.desc'}),
     columns:query('newspaper_content',{select:'section_key,title,body,source_url',status:'eq.published',order:'published_at.desc'}),
-    word:query('daily_tdk_words',{select:'word,meaning,source_url',word_date:'eq.'+day,limit:'1'}),
-    photo:daily.then(rows=>rows.some(x=>x.section_key==='photo'&&x.media_url)?[]:loadPhoto(day)),
+    cover:issueCover(issue),
     visuals:loadMemberVisuals(),
     calendar:query('daily_content',{select:'content_date,title,body,status',section_key:'eq.special_day',status:'in.(published,archived)',order:'content_date.asc',limit:'1000'})
   };
   const results={day,loadedAt:Date.now()};
   const responses=await Promise.allSettled(Object.values(jobs));
   Object.keys(jobs).forEach((key,i)=>{results[key]=responses[i].value??null});
-  const published=x=>!x.status||x.status==='published';
-  if(results.daily)results.daily=results.daily.filter(published);
-  if(results.columns)results.columns=results.columns.filter(published);
+  if(results.daily)results.daily=results.daily.filter(isPublishedDaily);
+  if(results.columns)results.columns=results.columns.filter(x=>!x.status||x.status==='published');
   if(results.stories)results.stories=results.stories.filter(x=>!x.status||x.status==='approved');
   editionCache.set(day,results);
   pending.delete(day);
@@ -49,37 +63,19 @@ function retryMessage(){
   return `<p>${t('Bağlantı kurulamadı.','Unable to load this section.')}</p><button onclick="editionCache.delete(iso());render()">${t('Tekrar dene','Retry')}</button>`;
 }
 function dayRow(results,key){
-  const matching=results.daily.filter(x=>x.section_key===key);
+  const matching=results.daily.filter(x=>x.section_key===key&&isPublishedDaily(x));
   return matching[matching.length-1];
-}
-function suppressed(results,key){
-  return results.suppressed?.some(x=>x.section_key===key)&&!dayRow(results,key);
 }
 function names(results){
   return ['girl_names','boy_names'].flatMap((key,j)=>{
-    if(suppressed(results,key))return [];
-    const label=j?t('Erkek isimleri','Boy names'):t('Kız isimleri','Girl names');
     const item=dayRow(results,key);
-    if(item)return [{...item,title:label,keepTitle:true}];
-    const list=j?dailyBoys:dailyGirls;
-    const n=Math.floor(Date.parse(results.day+'T00:00:00Z')/86400000);
-    const [name,meaning]=list[((n%list.length)+list.length)%list.length];
-    return [{title:label+' · '+name,keepTitle:true,body:meaning,source_url:'https://sozluk.gov.tr/?ara='+encodeURIComponent(name)}];
+    return item?[{...item,title:j?t('Erkek isimleri','Boy names'):t('Kız isimleri','Girl names'),keepTitle:true}]:[];
   });
 }
 function eventRow(x){
-  const international=String(x.id).startsWith('world-onthisday-');
-  const turkishFeed=String(x.id).startsWith('tr-onthisday-');
-  let body=cleanShareText(x.body);
-  if(en&&(international||turkishFeed)){
-    // Only the Turkish headline needs translation. Avoid charging twice for the same text.
-    const year=body.split(' ')[0];
-    body=year+' · '+(international?'International history feed':'Turkish history feed');
-  }
-  return {title:x.headline,body,keepTitle:international,keepBody:international||turkishFeed,
-    extra_text:x.category,source_url:x.source_url,displaySources:x.displaySources,
-    media_url:x.image_url,imageSource:x.image_source_url,alt:x.image_alt,
-    tag:x.chronology_only?t('Osmanlı tarihinden seçki','Ottoman chronology')+' · '+x.event_year:''};
+  return {eventId:x.id,title:x.headline,body:cleanShareText(x.body),extra_text:x.category,
+    source_url:x.source_url,displaySources:x.displaySources,media_url:x.image_url,imageSource:x.image_source_url,alt:x.image_alt,
+    tag:x.verification_status==='verified'?t('Doğrulandı','Verified'):t('Yayımlanmış tarih kaydı','Published historical record')};
 }
 function records(i,r){
   if(i<2)return r.history?r.history.events.filter(x=>x.country_scope===(i===0?'turkiye':'world')).map(eventRow):null;
@@ -87,20 +83,8 @@ function records(i,r){
   if(i===15)return r.stories?.filter(readerVisible)??null;
   if(!r.daily)return null;
   if(i===12)return names(r);
-  const key=keys[i];
-  if(suppressed(r,key))return [];
-  const item=dayRow(r,key);
-  if(item){
-    if(i===10&&!item.media_url&&r.photo?.length)return [{...r.photo[0],...item,media_url:r.photo[0].media_url}];
-    return [item];
-  }
-  if(i===2&&r.word?.[0]?.word&&r.word[0].meaning){
-    const x=r.word[0];
-    return [{title:x.word[0].toLocaleUpperCase('tr-TR')+x.word.slice(1),body:x.meaning,
-      source_url:x.source_url||'https://sozluk.gov.tr/?ara='+encodeURIComponent(x.word)}];
-  }
-  if(i===10)return r.photo;
-  return sourceFallback(i,r.day);
+  const item=dayRow(r,keys[i]);
+  return item?[item]:[];
 }
 function sourceLink(href,label){
   return safe(href)?`<a href="${esc(safe(href))}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`:'';
@@ -119,6 +103,7 @@ function editorialRecord(x,i){
     ${x.extra_text?`<p class="notice"${i===10?'':' data-editorial-copy'}>${esc(x.extra_text)}</p>`:''}
     ${links.length?`<details><summary>${t('Kaynaklar','Sources')} (${links.length})</summary>
       ${links.map(z=>`<p>${sourceLink(z.url,z.label)}</p>`).join('')}</details>`:sourceLink(x.source_url,t('Kaynak','Source'))}
+    ${i>=0&&i!==15?shareControls(x.title||title(i),shareAnchor(i,x)):''}
   </section>`;
 }
 function content(rows,i){
@@ -137,12 +122,13 @@ function renderEdition(){
   const countdownOpen=document.getElementById('special-countdown')?.open;
   renderShell();
   const view=document.getElementById('view');
-  if(page==='settings'){view.innerHTML=readerSettings();return}
+  if(page==='settings'){view.innerHTML=readerSettings()+resourceLinks();return}
   const day=iso(), results=editionCache.get(day);
   if((page==='home'||page==='calendar')&&window.SpecialDays){
     const anchor=view.querySelector(page==='home'?'.banner':'.date');
     anchor.after(SpecialDays.create(day,results?.calendar||[],en,countdownOpen,results?.calendar?'synced':results?'unavailable':'loading'));
   }
+  if((page==='home'||page==='calendar'))view.querySelector('.date').insertAdjacentHTML('afterend',shareControls(t('Tarihte Bugün','Today in History')+' · '+formatEditionDate(date)));
   if(!results||Date.now()-results.loadedAt>=300000)refreshDay(day);
   if(page==='detail'){
     let html=selected===15?readerSection(null):`<p role="status">${t('Yükleniyor…','Loading…')}</p>`;
@@ -159,6 +145,15 @@ function renderEdition(){
   if(page!=='home'&&page!=='explore')return;
   if(results){
     if(page==='home'){
+      const cover=results.cover?.find(x=>safe(x.media_url)&&safe(x.origin_url));
+      if(cover){
+        const image='<figure class="archive-cover"><img src="'+esc(safe(cover.media_url))+'" alt="'+esc(cover.title||t('Arşiv fotoğrafı','Archive photograph'))+'" onerror="this.parentElement.hidden=true"><figcaption>'+esc([cover.title,cover.attribution,cover.license].filter(Boolean).join(' · '))+' '+sourceLink(cover.origin_url,t('Görsel kaynağı','Image source'))+'</figcaption></figure>';
+        view.querySelector('.hero').insertAdjacentHTML('afterend',image);
+      }
+      view.querySelectorAll('.tile.history').forEach((el,i)=>{
+        if(!results.history)return;
+        const count=document.createElement('span');count.className='record-count';count.textContent=results.history.events.filter(x=>x.country_scope===(i===0?'turkiye':'world')).length+' '+t('haber','records');el.append(count);
+      });
       const editorial=['today_headline','historical_slice'].map(key=>results.columns?.find(x=>x.section_key===key))
         .filter(Boolean).map(x=>editorialRecord(x,-1)).join('');
       if(editorial)view.querySelector('.hero').insertAdjacentHTML('afterend',editorial);
@@ -176,7 +171,7 @@ function renderEdition(){
     });
   }
   // Membership links and reader sections are present even during loading or on network failure.
-  if(page==='home')view.insertAdjacentHTML('beforeend',memberSections(results));
+  if(page==='home')view.insertAdjacentHTML('beforeend',memberSections(results)+resourceLinks());
   if(page==='home'){
     const status=document.createElement('p');
     status.className='notice';
@@ -203,20 +198,3 @@ function refreshEdition(){
 setInterval(refreshEdition,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastRefresh=0;refreshEdition()}});
 async function loadMemberVisuals(){const rows=await query('member_visual_submissions',{select:'id,user_id,visual_type,image_path,display_name,caption,created_at',status:'eq.approved',order:'created_at.desc'});const base=endpoint.replace('/rest/v1/','');return Promise.all(rows.filter(v=>!v.status||v.status==="approved").map(async v=>{try{const r=await request(base+'/storage/v1/object/sign/member-visuals/'+v.image_path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:publicKey,Authorization:'Bearer '+publicKey,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});const j=r;if(j.signedURL)v.media_url=base+'/storage/v1'+j.signedURL}catch{}return v}))}
-async function loadPhoto(day){const a=dailyExtras.photo;const item=a[((Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%a.length)+a.length)%a.length];const terms=item.slice(1).filter(Boolean);
-try{
-let selected=null;
-for(const term of terms){
- const u="https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch="+encodeURIComponent(term)+"&srlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
- const d=await request(u,{},3000),hits=d.query?.search||[];
- if(!hits.length)continue;
- const titles=hits.map(v=>v.title).filter(Boolean).slice(0,8);
- const infoUrl="https://commons.wikimedia.org/w/api.php?action=query&titles="+encodeURIComponent(titles.join("|"))+"&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&format=json&origin=*";
- const id=await request(infoUrl,{},3000);
- const pages=Object.values(id.query?.pages||{}),candidate=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
- if(candidate){selected=candidate;break;}
-}
-if(!selected)throw new Error("Uygun fotoğraf bulunamadı");
-const info=selected.imageinfo[0],meta=info.extmetadata||{};
-return [{title:item[0],media_url:info.thumburl||info.url,source_url:"https://commons.wikimedia.org/wiki/"+encodeURIComponent(selected.title.replace(/^File:/,"").replace(/ /g,"_")),extra_text:String(meta.Artist?.value||"").replace(/<[^>]*>/g," ")+" · "+String(meta.LicenseShortName?.value||"")}]}catch{return [{title:item[0],body:"Fotoğraf şu anda yüklenemedi."}]}}
-function sourceFallback(i,day){const pick=a=>a[((Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%a.length)+a.length)%a.length];const k=keys[i],note='Tarihte Bugün · kültür arşivi';if(k==='daily_word'){let x=pick(dailyWordEntries);return [{title:x[0][0].toLocaleUpperCase('tr-TR')+x[0].slice(1),body:x[1],source_url:'https://sozluk.gov.tr/?ara='+encodeURIComponent(x[0]),extra_text:note}]}if(k==='quote')return [{title:'',body:pick(dailyQuotes),extra_text:note}];if(k==='girl_names')return [dailyGirls,dailyBoys].map(a=>{let x=pick(a);return {title:x[0],body:x[1],extra_text:note}});if(!dailyExtras[k]||k==='photo')return [];let x=pick(dailyExtras[k]);if(k==='joke')return [{title:'',body:x,extra_text:note}];return [{title:x[0],body:x[1],extra_text:k==='poem'?'Tarihte Bugün için özgün şiir':k==='proverb'?'Örnek: '+x[2]:x[2]||note}]}

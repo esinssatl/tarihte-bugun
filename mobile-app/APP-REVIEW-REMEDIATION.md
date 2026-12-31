@@ -28,3 +28,9 @@ To exercise all in-app features:
 - Verify all 16 sections, links and UI in Turkish and English on a fresh iPhone and iPad install. Test slow/offline conditions, actual external browser handoff, account/deletion landing pages, privacy/support return links and successful translation.
 - Verify native signed artifact against this commit, store metadata/screenshots and privacy disclosures. Use real screenshots from the exact candidate; do not present fixtures as live content.
 - Source audit cannot determine Apple's internal finding. Do not blindly resubmit or imply Apple approved the changes. Request owner approval before uploading a new signed build or changing production; preserve build 200301, production and the original website.
+
+## December 31 source parity
+- Read-only synchronization with source revision 89764094761c6bb9ffd634ad99ffb4ef8a7fedfc: historical month/day and published unsuppressed daily records; visible empty/unavailable states. No new publishing or administration capability.
+- Gregorian, Hijri and Rumi calendars change display only; the selected Gregorian ISO date still scopes public content requests. Calendar preference stays on-device.
+- Visible edition/article sharing and clearly labelled external prayer time, music, archive and editorial links; all handoffs are user-initiated.
+- Distribution signing: previous export timed out and reported missing provisioning profiles. Bounded export retry preserves approval and signing verification; successful export/upload still must be validated.

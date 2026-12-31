@@ -23,7 +23,7 @@ keys = ["daily_word","quote","poem","recipe","riddle","proverb","discover","musi
         "photo",None,"girl_names","joke","fact","boy_names"]
 articles = [dict(section_key=k,title="EDITORIAL_TITLE_"+k,body="EDITORIAL_BODY_"+k,
                  extra_text="CREDIT_FIXTURE" if k=="photo" else "EDITORIAL_EXTRA_"+k,
-                 source_url="https://example.invalid/SOURCE_FIXTURE",status="published")
+                 source_url="https://example.invalid/SOURCE_FIXTURE",status="published",is_suppressed=False)
             for k in keys if k]
 articles[8]["media_url"]="https://example.invalid/photo"
 stories = [
@@ -67,7 +67,7 @@ def intercept(route):
         if table=="member_visual_submissions": data=visuals
         if table=="historical_events":
             data=[dict(id=k,headline="EDITORIAL_TITLE_"+k,body="EDITORIAL_BODY_"+k,country_scope=k,
-                       category="EDITORIAL_HISTORY",is_published=True) for k in ("turkiye","world")]
+                       category="EDITORIAL_HISTORY",is_published=True,is_suppressed=False) for k in ("turkiye","world")]
         if table=="historical_people":
             data=[dict(person_name="PERSON_FIXTURE",description="EDITORIAL_BODY_people",record_type="born"),
                   dict(person_name="OTHER_PERSON",description="EDITORIAL_BODY_death",record_type="died")]

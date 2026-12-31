@@ -99,9 +99,21 @@ jobs:
                   'uploadSymbols': False,
               }, f)
           PY
-          xcodebuild -exportArchive -archivePath build/TarihteBugun.xcarchive \
-            -exportPath build/ios-distribution \
-            -exportOptionsPlist "$signing_dir/ExportOptions.plist" "${auth[@]}"
+          # Retry only a failed export, not the upload. Keep the signed IPA checks.
+          for attempt in 1 2; do
+            rm -rf build/ios-distribution
+            if xcodebuild -exportArchive -archivePath build/TarihteBugun.xcarchive \
+              -exportPath build/ios-distribution \
+              -exportOptionsPlist "$signing_dir/ExportOptions.plist" "${auth[@]}"; then
+              break
+            fi
+            if [[ "$attempt" == 2 ]]; then
+              echo "::error::Distribution export failed twice; check Apple provisioning access and profiles."
+              exit 1
+            fi
+            echo "::warning::Distribution export failed; retrying once after 20 seconds."
+            sleep 20
+          done
       - name: Verify signed IPA before upload
         run: |
           set -euo pipefail
