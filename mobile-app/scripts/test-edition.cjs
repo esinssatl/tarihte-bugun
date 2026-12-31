@@ -162,3 +162,42 @@ test("pages with no editorial fields leave no translation running",async()=>{
   await run("en=true;translateEditorial()");
   assert.equal(run("activeTranslation"),null);
 });
+
+test("review visibility is independent of network state or locale",()=>{
+  const {run}=app();
+  for(const lang of [false,true]){
+    run('en='+lang);
+    const pending=run("memberSections(null)");
+    const failed=run("memberSections({stories:null,visuals:null})");
+    for(const page of [pending,failed,run("readerSection(null)"),run("readerSettings()")]){
+      assert.match(page,/auth\.html|uye-paneli\.html/);
+      assert.match(page,/web sitesi|website/);
+    }
+    assert.match(pending,/reader-archive/);
+    assert.match(pending,/member-gallery/);
+    assert.match(pending,/role="status"/);
+    assert.match(failed,/Retry|Tekrar dene/);
+    const settings=run("readerSettings()");
+    assert.match(settings,/admin-login\.html/);
+    assert.match(settings,/close-member-account/);
+    assert.match(settings,/privacy\.html/);
+    assert.match(settings,/support\.html/);
+    assert.match(settings,/no administration console|yönetim ekranı yoktur/);
+  }
+  const config=JSON.parse(fs.readFileSync(path.join(root,"../capacitor.config.json"),"utf8"));
+  assert.deepEqual(config.server.allowNavigation,[]);
+  assert.equal(config.server.cleartext,false);
+  assert.equal(config.server.url,undefined);
+  assert.match(read("privacy.html"),/href="\.\/index\.html"/);
+});
+
+test("public requests do not depend on the iOS 16 AbortSignal.timeout API",async()=>{
+  const {context,run}=app();
+  // The VM intentionally does not supply AbortSignal, just AbortController.
+  assert.equal(run("typeof AbortSignal"),"undefined");
+  context.fetch=async (url,{signal})=>{
+    assert.equal(signal.aborted,false);
+    return new Response(JSON.stringify([{published:true}]),{status:200});
+  };
+  assert.equal((await run("query('test',{status:'eq.published'})"))[0].published,true);
+});

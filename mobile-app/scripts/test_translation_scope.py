@@ -112,6 +112,12 @@ def test_device(browser,width,height,native):
     if native:
         page.add_init_script("window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'ios'};AbortSignal.timeout=undefined")
     page.goto(origin+"/",wait_until="domcontentloaded")
+    expect(page.locator(".tile")).to_have_count(16)
+    # Links/sections must be visible without waiting for remote data.
+    expect(page.locator("#reader-archive")).to_be_attached()
+    expect(page.locator('a[href$="auth.html"]')).to_be_attached()
+    expect(page.locator('a[href$="gonderi.html"]')).to_be_attached()
+    expect(page.locator(".member-gallery")).to_be_attached()
     settle(page)
     expect(page.locator(".tile")).to_have_count(16)
     expect(page.locator("#special-countdown")).to_be_visible()
@@ -189,13 +195,22 @@ def test_device(browser,width,height,native):
     expect(page.locator(".reader-story h2")).to_have_text("READER_OTHER")
     page.locator("#settings-label").click()
     expect(page.locator("#admin-login-link")).to_have_attribute("href",newspaper+"admin-login.html")
+    expect(page.locator(".admin-settings")).to_contain_text("separate website")
+    expect(page.locator(".admin-settings")).to_contain_text("no administration console")
+    # Prevent actual navigation to the original site while verifying target and click behavior.
+    target=page.locator("#admin-login-link").evaluate("""(link) => {
+        link.addEventListener('click', ev => ev.preventDefault(), {once:true});
+        link.click();
+        return link.target;
+    }""")
+    assert target==("_self" if native else "_blank")
     expect(page.locator("#admin-login-link")).to_have_attribute("rel","noopener noreferrer")
     expect(page.locator(".admin-settings form,.admin-settings input")).to_have_count(0)
     expect(page.locator("#account-deletion-link")).to_have_attribute("href",newspaper+"uye-paneli.html#close-member-account")
     expect(page.locator("#view h2").first).to_have_text("Automatic editorial translation")
     page.get_by_role("button",name="Unhide",exact=True).click()
     page.locator("#lang").click()
-    expect(page.locator("#admin-login-link")).to_have_text("Yönetici Girişi ↗")
+    expect(page.locator("#admin-login-link")).to_have_text("Yönetici girişi (web sitesi) ↗")
     page.locator("#lang").click()
     home(page)
     expect(page.locator(".reader-story")).to_have_count(2)
@@ -231,6 +246,8 @@ def test_device(browser,width,height,native):
     expect(page).to_have_url(origin+"/privacy.html#en")
     for selector,words in [("#en",["90 days","automatically","MyMemory","Upstash"]),("#tr",["90 gün","otomatik","MyMemory","Upstash"])]:
         for word in words: expect(page.locator(selector)).to_contain_text(word)
+    page.locator('a[href="./index.html"]').first.click()
+    expect(page.locator(".tile")).to_have_count(16)
     assert all(value.startswith("EDITORIAL_") for _,value in sent),sent
     assert not errors,errors
     print(f"PASS {width}x{height}, native bridge={native}: 16 sections × 2 languages, privacy, retry, filters, gallery, hide/restore, account links. {len(sent)} editorial-only requests.")

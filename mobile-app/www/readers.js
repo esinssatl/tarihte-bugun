@@ -86,7 +86,7 @@ function readerArchive(results) {
 }
 function readerSection(results) {
   return (en?'<p class="notice">Reader contributions are shown in their original language.</p>':'')+
-    memberLinks()+'<div id="reader-archive">'+readerArchive(results)+'</div>';
+    memberLinks()+'<div id="reader-archive">'+(results?readerArchive(results):'<p role="status">'+t('Okur yazıları yükleniyor…','Loading reader stories…')+'</p>')+'</div>';
 }
 function gallery(visuals) {
   if(!visuals)return retryMessage();
@@ -107,6 +107,6 @@ function gallery(visuals) {
 function memberSections(results){
   return `<section><div class="orn">❧ ★ ❧</div><h2>${t('Mürekkebin İzinde – Sizden Gelenler','Reader Contributions')}</h2>
     ${readerSection(results)}<div class="orn">❧ ★ ❧</div><h2>${t('Kadrajın İzinde','Through the Lens')}</h2>
-    <div style="margin:10px 0"><a class="member-action" href="${base}uye-paneli.html" target="_blank" rel="noopener">${t('Fotoğraf paylaş / Üye paneli','Share photos / Member account')} ↗</a></div>
-    <div class="member-scroll member-gallery" tabindex="0" aria-label="${t('Fotoğraf albümleri','Photo albums')}">${gallery(results.visuals)}</div></section>`;
+    <div style="margin:10px 0"><a class="member-action" href="${base}uye-paneli.html" target="_blank" rel="noopener">${t('Fotoğraf paylaş / Üye paneli (web sitesi)','Share photos / Member account (website)')} ↗</a></div>
+    <div class="member-scroll member-gallery" tabindex="0" aria-label="${t('Fotoğraf albümleri','Photo albums')}">${results?gallery(results.visuals):'<p role="status">'+t('Fotoğraflar yükleniyor…','Loading photos…')+'</p>'}</div></section>`;
 }

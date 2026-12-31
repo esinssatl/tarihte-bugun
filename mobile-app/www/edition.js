@@ -145,7 +145,7 @@ function renderEdition(){
   }
   if(!results||Date.now()-results.loadedAt>=300000)refreshDay(day);
   if(page==='detail'){
-    let html=`<p role="status">${t('Yükleniyor…','Loading…')}</p>`;
+    let html=selected===15?readerSection(null):`<p role="status">${t('Yükleniyor…','Loading…')}</p>`;
     if(results){
       if(selected===15)html=readerSection(results);
       else{
@@ -174,8 +174,9 @@ function renderEdition(){
       p.textContent=useBody?row.body||'':row.title;
       el.append(p);
     });
-    if(page==='home')view.insertAdjacentHTML('beforeend',memberSections(results));
   }
+  // Membership links and reader sections are present even during loading or on network failure.
+  if(page==='home')view.insertAdjacentHTML('beforeend',memberSections(results));
   if(page==='home'){
     const status=document.createElement('p');
     status.className='notice';
