@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   upload-testflight:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_upload == true
+    if: github.ref == 'refs/heads/release/v1.1-app-review' && inputs.confirm_upload == true
     runs-on: macos-15-intel
     timeout-minutes: 40
     environment: ios-signing
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(node -p "require('./capacitor.config.json').appId")" = "$EXPECTED_BUNDLE_ID"
-          node --test scripts/test-mobile-translation.cjs
+          npm test
           npm ci --no-audit --no-fund
           mkdir -p assets
           curl --fail --location --retry 3 'https://4mevsimsarkilar-star.github.io/tarihte-bugun/tarihte%20bug%C3%BCn%20logo.png' -o assets/logo.png
