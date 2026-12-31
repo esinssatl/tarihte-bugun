@@ -66,7 +66,9 @@ def intercept(route):
         if table=="reader_submissions": data=stories
         if table=="member_visual_submissions": data=visuals
         if table=="historical_events":
-            data=[dict(id=k,headline="EDITORIAL_TITLE_"+k,body="EDITORIAL_BODY_"+k,country_scope=k,
+            # The live source excludes foreign-language narratives. Mark the synthetic
+            # world record as Turkish rather than disabling the production filter.
+            data=[dict(id=k,headline="EDITORIAL_TITLE_"+k+" — Türkçe kayıt",body="EDITORIAL_BODY_"+k,country_scope=k,
                        category="EDITORIAL_HISTORY",is_published=True,is_suppressed=False) for k in ("turkiye","world")]
         if table=="historical_people":
             data=[dict(person_name="PERSON_FIXTURE",description="EDITORIAL_BODY_people",record_type="born"),
