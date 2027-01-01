@@ -34,6 +34,7 @@ if (platform === "android") {
   project = replaceRequired(project, /CURRENT_PROJECT_VERSION\s*=\s*[^;]+;/g, "CURRENT_PROJECT_VERSION = " + build + ";", 2, "CURRENT_PROJECT_VERSION");
   project = replaceRequired(project, /MARKETING_VERSION\s*=\s*[^;]+;/g, "MARKETING_VERSION = " + version + ";", 2, "MARKETING_VERSION");
   write(file, project);
+  require("./install-reader-translation.cjs").installReaderTranslation(root);
 } else {
   throw Error("Usage: node scripts/configure-native-release.cjs android|ios");
 }

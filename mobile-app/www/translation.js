@@ -3,8 +3,8 @@ const translationCache=new Map();
 let activeTranslation=null;
 function translationSettings(){
   return '<h2 style="margin-top:24px">'+t('Otomatik editoryal çeviri','Automatic editorial translation')+'</h2><p>'+
-    t('İngilizce seçildiğinde yayımlanmış editoryal metinler otomatik çevrilir. Hazır çeviri yoksa metin Vercel üzerinden MyMemory’ye iletilir. MyMemory başka sağlayıcılar kullanabilir ve metni uzun süre saklayabilir. Okur yazıları, üye bilgileri ve fotoğraf açıklamaları çeviriye gönderilmez. Türkçeyi seçtiğinizde çeviri istekleri durur.',
-      'English automatically translates published articles. When a built-in translation is unavailable, the app sends editorial text through Vercel to MyMemory. MyMemory may use other providers and retain text for extended periods. Reader stories, member details and reader photo captions stay out of translation requests. Switch to Turkish to stop new requests.')+'</p>';
+    t('İngilizce seçildiğinde yayımlanmış editoryal metinler otomatik çevrilir. Hazır çeviri yoksa metin Vercel üzerinden MyMemory’ye iletilir. MyMemory başka sağlayıcılar kullanabilir ve metni uzun süre saklayabilir. Okur yazıları, üye bilgileri ve fotoğraf açıklamaları bu harici hizmete gönderilmez. Desteklenen iOS cihazlarında okur yazıları, başlıklar, kategoriler ve açıklamalar cihazda Apple Çeviri ile çevrilir; isterseniz özgün metni görebilirsiniz. Dil paketlerinin indirilmesi gerekebilir. Türkçeyi seçtiğinizde çeviri istekleri durur.',
+      'English automatically translates published articles. When a built-in translation is unavailable, the app sends editorial text through Vercel to MyMemory. MyMemory may use other providers and retain text for extended periods. Reader stories, member details and reader photo captions are never sent to this external service. On supported iOS devices, reader stories, titles, categories and captions are translated on the device using Apple Translation. You can show the original at any time. Language downloads may be required. Switch to Turkish to stop new requests.')+'</p>';
 }
 function stopTranslation(){
   if(!activeTranslation)return;

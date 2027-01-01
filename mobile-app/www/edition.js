@@ -165,7 +165,8 @@ function renderEdition(){
       p.className='preview';
       p.dataset.translationScope=sectionTranslationScope(i);
       const useBody=(i===3||i===13)&&row.body||!row.title;
-      if(i!==15&&!(useBody?row.keepBody:row.keepTitle))p.setAttribute('data-editorial-copy','');
+      if(i===15)p.setAttribute('data-reader-copy','');
+      else if(!(useBody?row.keepBody:row.keepTitle))p.setAttribute('data-editorial-copy','');
       p.textContent=useBody?row.body||'':row.title;
       el.append(p);
     });
@@ -183,6 +184,7 @@ function render(){
   stopTranslation();
   renderEdition();
   if(en)translateEditorial();
+  refreshReaderTranslation();
 }
 let lastTurkey=turkeyEdition(),lastRefresh=Date.now();
 function refreshEdition(){

@@ -255,11 +255,80 @@ def test_device(browser,width,height,native):
     print(f"PASS {width}x{height}, native bridge={native}: 16 sections × 2 languages, privacy, retry, filters, gallery, hide/restore, account links. {len(sent)} editorial-only requests.")
     ctx.close()
 
+def test_local_reader_translation(browser):
+    # Native bridge stub processes synthetic content only. The network interceptor
+    # continues asserting that the editorial endpoint never receives reader data.
+    sent.clear()
+    ctx=browser.new_context(service_workers="block",viewport={"width":402,"height":874},
+                            timezone_id="America/New_York",is_mobile=True,has_touch=True)
+    ctx.route("**/*",intercept)
+    page=ctx.new_page()
+    page.on("pageerror",lambda error:errors.append(str(error)))
+    page.set_default_timeout(10000)
+    page.add_init_script("""window.readerNativeCalls=[];
+        window.readerNativeFailure=false;
+        window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'ios',
+          isPluginAvailable:name=>name==='ReaderTranslation',
+          Plugins:{ReaderTranslation:{
+            translate:async ({texts})=>{window.readerNativeCalls.push(...texts);
+              if(window.readerNativeFailure)throw Error('fixture cancellation');
+              return {translations:texts.map(x=>'LOCAL EN '+x)}},
+            cancel:async ()=>({})
+          }}};
+        AbortSignal.timeout=undefined;""")
+    page.goto(origin+"/",wait_until="domcontentloaded");settle(page)
+    assert not page.evaluate("readerNativeCalls.length")
+    page.locator("#lang").click();settle(page)
+    preview=page.locator(".preview[data-translation-scope=reader]")
+    preview.scroll_into_view_if_needed()
+    expect(preview).to_have_text("LOCAL EN READER_TITLE")
+    story=page.locator(".reader-story").first
+    story.scroll_into_view_if_needed()
+    expect(story.locator("h2")).to_have_text("LOCAL EN READER_TITLE")
+    expect(story.locator(".reader-category")).to_have_text("LOCAL EN READER_CATEGORY")
+    expect(story.locator(".reader-text")).to_contain_text("LOCAL EN READER_BODY")
+    expect(story.locator(".reader-byline strong")).to_have_text("READER_AUTHOR")
+    expect(story.locator("script")).to_have_count(0)
+    gallery=page.locator(".member-gallery [data-reader-caption]").first
+    gallery.scroll_into_view_if_needed()
+    expect(gallery).to_have_text("LOCAL EN READER_CAPTION")
+    button=page.locator("[data-reader-original-toggle]").first
+    button.scroll_into_view_if_needed();button.click()
+    expect(story.locator("h2")).to_have_text("READER_TITLE")
+    expect(preview).to_have_text("READER_TITLE")
+    expect(gallery).to_have_text("READER_CAPTION")
+    expect(button).to_have_text("Show English")
+    button.click()
+    expect(story.locator("h2")).to_have_text("LOCAL EN READER_TITLE")
+    page.locator(".reader-filter select").first.select_option("category")
+    page.wait_for_function("Array.from(document.querySelectorAll('.reader-filter select:last-child option')).some(x=>x.textContent==='LOCAL EN READER_CATEGORY')")
+    page.locator(".reader-filter select").last.select_option("READER_CATEGORY")
+    expect(page.locator(".reader-story").first.locator("h2")).to_have_text("LOCAL EN READER_TITLE")
+    # Original-language fallback and explicit retry after a native failure.
+    page.evaluate("readerTranslation.cache.clear(); window.readerNativeFailure=true; readerView.mode='all'; render()")
+    page.locator(".reader-story").first.scroll_into_view_if_needed()
+    expect(page.locator("[data-reader-status]").first).to_contain_text("unavailable")
+    expect(page.locator(".reader-story h2").first).to_have_text("READER_TITLE")
+    page.evaluate("window.readerNativeFailure=false")
+    page.locator("[data-reader-translate-retry]").first.click()
+    page.locator(".reader-story").first.scroll_into_view_if_needed()
+    expect(page.locator(".reader-story h2").first).to_have_text("LOCAL EN READER_TITLE")
+    page.locator("#lang").click();settle(page)
+    expect(page.locator(".reader-story h2").first).to_have_text("READER_TITLE")
+    assert all(value.startswith("EDITORIAL_") for _,value in sent),sent
+    calls=page.evaluate("readerNativeCalls")
+    assert calls and all("ID_PRIVATE" not in text and "READER_AUTHOR" not in text and "READER_NAME" not in text for text in calls),calls
+    assert "READER_CAPTION" in calls
+    assert not errors,errors
+    print("PASS mocked iOS member translation: story, caption, preview, categories, original, retry, privacy.")
+    ctx.close()
+
 try:
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE"))
         for spec in [(360,780,False),(402,874,True),(1032,1376,True)]:
             test_device(browser,*spec)
+        test_local_reader_translation(browser)
         browser.close()
     for table in ("reader_submissions","member_visual_submissions"):
         assert all(p["status"]=="eq.approved" for path,p in requests if path.endswith("/"+table))
