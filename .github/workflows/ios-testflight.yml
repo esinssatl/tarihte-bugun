@@ -40,6 +40,8 @@ jobs:
       - name: Verify the proven Xcode 26 runner and set an independent release build number
         run: |
           set -euo pipefail
+          XCODE_DIR=$(python3 -c 'import glob,re; paths=[p for p in glob.glob("/Applications/Xcode_26*.app") if re.fullmatch(r"/Applications/Xcode_26(?:\\.\\d+)*\\.app",p)]; print(max(paths,key=lambda p: tuple(map(int,re.findall(r"\\d+",p)))))')
+          sudo xcode-select -s "$XCODE_DIR/Contents/Developer"
           xcodebuild -version
           xcodebuild -version | grep -E '^Xcode 26([.]|$)'
           xcrun --find altool
