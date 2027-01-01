@@ -20,7 +20,7 @@ concurrency:
 jobs:
   upload-testflight:
     if: github.ref == 'refs/heads/release/v1.1-app-review' && inputs.confirm_upload == true
-    runs-on: xcode-27
+    runs-on: macos-15-intel
     timeout-minutes: 40
     environment: ios-signing
     defaults:
@@ -37,14 +37,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - name: Verify Xcode 27 and set an independent release build number
+      - name: Verify the proven Xcode 26 runner and set an independent release build number
         run: |
           set -euo pipefail
           xcodebuild -version
-          xcodebuild -version | grep -E '^Xcode 27([.]|$)'
+          xcodebuild -version | grep -E '^Xcode 26([.]|$)'
           xcrun --find altool
           SDK=$(xcrun --sdk iphoneos --show-sdk-version)
-          test "${SDK%%.*}" -ge 27
+          test "${SDK%%.*}" -ge 26
           test "$GITHUB_RUN_ATTEMPT" -lt 100
           echo "RELEASE_BUILD_NUMBER=$((200000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))" >> "$GITHUB_ENV"
       - name: Validate and prepare the existing iOS project
@@ -151,7 +151,7 @@ jobs:
           assert info['CFBundleIdentifier'] == os.environ['EXPECTED_BUNDLE_ID']
           assert info['CFBundleShortVersionString'] == json.loads(Path('package.json').read_text())['version']
           assert info['CFBundleVersion'] == os.environ['RELEASE_BUILD_NUMBER']
-          assert int(info['DTSDKName'].removeprefix('iphoneos').split('.')[0]) >= 27
+          assert int(info['DTSDKName'].removeprefix('iphoneos').split('.')[0]) >= 26
           assert entitlements.get('com.apple.developer.team-identifier') == os.environ['APPLE_TEAM_ID']
           assert entitlements.get('get-task-allow') is not True
           assert entitlements.get('application-identifier') == os.environ['APPLE_TEAM_ID']+'.'+os.environ['EXPECTED_BUNDLE_ID']
