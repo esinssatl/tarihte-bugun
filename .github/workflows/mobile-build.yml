@@ -98,7 +98,7 @@ jobs:
           path: mobile-app/android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
   ios:
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     timeout-minutes: 40
     defaults:
       run:
@@ -108,14 +108,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Select and verify Xcode 26
+      - name: Verify Xcode 27 and iOS 27 SDK
         shell: bash
         run: |
-          XCODE_DIR=$(python3 -c 'import glob,re; paths=[p for p in glob.glob("/Applications/Xcode_26*.app") if re.fullmatch(r"/Applications/Xcode_26(?:\.\d+)*\.app",p)]; print(max(paths,key=lambda p: tuple(map(int,re.findall(r"\d+",p)))))')
-          sudo xcode-select -s "$XCODE_DIR/Contents/Developer"
+          set -euo pipefail
           xcodebuild -version
+          xcodebuild -version | grep -E '^Xcode 27([.]|$)'
+          xcrun --find altool
           SDK=$(xcrun --sdk iphoneos --show-sdk-version)
-          test "${SDK%%.*}" -ge 26
+          test "${SDK%%.*}" -ge 27
       - name: Validate inline JavaScript
         run: node -e "const fs=require('fs'); const vm=require('vm'); const html=fs.readFileSync('www/index.html','utf8'); for(const m of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)){if(m[1].trim())new vm.Script(m[1]);}"
       - name: Run mobile regression tests
@@ -144,7 +145,7 @@ jobs:
           assert info['CFBundleIdentifier']==config['appId'], info['CFBundleIdentifier']
           assert info['CFBundleShortVersionString']==pkg['version'], info['CFBundleShortVersionString']
           assert info['CFBundleVersion']==os.environ['RELEASE_BUILD_NUMBER'], info['CFBundleVersion']
-          assert int(info['DTSDKName'].removeprefix('iphoneos').split('.')[0])>=26, info['DTSDKName']
+          assert int(info['DTSDKName'].removeprefix('iphoneos').split('.')[0])>=27, info['DTSDKName']
           print({k:info[k] for k in ['CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','DTSDKName']})
           for item in app.rglob('PrivacyInfo.xcprivacy'):
               with item.open('rb') as f:
